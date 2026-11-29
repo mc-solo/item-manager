@@ -150,3 +150,34 @@ test('technician granted view all orders sees every order through the api', func
     Sanctum::actingAs($tech->fresh());
     $this->getJson('/api/v1/devices')->assertOk()->assertJsonCount(3, 'data');
 });
+
+test('admin can reset a user permissions to the role defaults', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $tech = User::factory()->create(['role' => 'hardware_technician']);
+
+    $this->actingAs($admin)->put("/admin/users/{$tech->id}/permissions", permissionPayload($tech, ['export_orders' => true]))->assertRedirect();
+    expect($tech->fresh()->hasPermission('export_orders'))->toBeTrue()
+        ->and($tech->fresh()->permissions)->not->toBeNull();
+
+    $this->actingAs($admin)->put("/admin/users/{$tech->id}/permissions/reset")->assertRedirect();
+    expect($tech->fresh()->permissions)->toBeNull()
+        ->and($tech->fresh()->hasPermission('export_orders'))->toBeFalse();
+});
+
+test('manage users page shows custom and role default badges, groups and the mobile user card', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $tech = User::factory()->create(['role' => 'hardware_technician', 'name' => 'Miki']);
+
+    $this->actingAs($admin)->put("/admin/users/{$tech->id}/permissions", permissionPayload($tech, ['export_orders' => true]))->assertRedirect();
+
+    $this->actingAs($admin)->get('/admin/users')->assertOk()
+        ->assertSee('Custom')
+        ->assertSee('Role default')
+        ->assertSee('Orders')
+        ->assertSee('Users')
+        ->assertSee('Can export the orders list as CSV.')
+        ->assertSee('Can see every order, not only orders assigned to them.')
+        ->assertSee('Reset to role defaults')
+        ->assertSee('Save role')
+        ->assertSee('Add user');
+});

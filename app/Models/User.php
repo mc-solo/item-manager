@@ -86,6 +86,41 @@ class User extends Authenticatable
         self::PERMISSION_MANAGE_PERMISSIONS => 'Manage permissions',
     ];
 
+    public const PERMISSION_DESCRIPTIONS = [
+        self::PERMISSION_VIEW_ORDERS => 'Can open the orders list and view orders they can see.',
+        self::PERMISSION_VIEW_ALL_ORDERS => 'Can see every order, not only orders assigned to them.',
+        self::PERMISSION_CREATE_ORDERS => 'Can add new orders.',
+        self::PERMISSION_EDIT_ORDERS => 'Can edit orders they can see.',
+        self::PERMISSION_ASSIGN_ORDERS => 'Can assign orders to a technician.',
+        self::PERMISSION_COMPLETE_ORDERS => 'Can mark orders they can see as completed.',
+        self::PERMISSION_DELETE_ORDERS => 'Can delete orders they can see.',
+        self::PERMISSION_EXPORT_ORDERS => 'Can export the orders list as CSV.',
+        self::PERMISSION_BULK_UPDATE_ORDERS => 'Can change the status of many orders at once.',
+        self::PERMISSION_BULK_DELETE_ORDERS => 'Can delete many orders at once.',
+        self::PERMISSION_MANAGE_USERS => 'Can open Manage Users and create users, change roles, reset passwords and delete users.',
+        self::PERMISSION_MANAGE_PERMISSIONS => 'Can change these permission toggles.',
+    ];
+
+    /** Groups shown in Manage Users, in order. */
+    public const PERMISSION_GROUPS = [
+        'Orders' => [
+            self::PERMISSION_VIEW_ORDERS,
+            self::PERMISSION_VIEW_ALL_ORDERS,
+            self::PERMISSION_CREATE_ORDERS,
+            self::PERMISSION_EDIT_ORDERS,
+            self::PERMISSION_ASSIGN_ORDERS,
+            self::PERMISSION_COMPLETE_ORDERS,
+            self::PERMISSION_DELETE_ORDERS,
+            self::PERMISSION_EXPORT_ORDERS,
+            self::PERMISSION_BULK_UPDATE_ORDERS,
+            self::PERMISSION_BULK_DELETE_ORDERS,
+        ],
+        'Users' => [
+            self::PERMISSION_MANAGE_USERS,
+            self::PERMISSION_MANAGE_PERMISSIONS,
+        ],
+    ];
+
     /**
      * The role defaults. These are exactly the old fixed rules:
      * admin can do everything, a technician can create, edit and

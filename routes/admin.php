@@ -20,4 +20,5 @@ Route::middleware(['auth', 'can:manage-users'])->group(function () {
 // again, so a direct request without the permission gets a 403.
 Route::middleware(['auth', 'can:manage-permissions'])->group(function () {
     Route::put('admin/users/{user}/permissions', [UserController::class, 'updatePermissions'])->name('admin.users.permissions');
+    Route::put('admin/users/{user}/permissions/reset', [UserController::class, 'resetPermissions'])->name('admin.users.permissions.reset');
 });

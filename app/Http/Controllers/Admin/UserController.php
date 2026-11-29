@@ -20,6 +20,8 @@ class UserController extends Controller
             'users' => User::orderBy('name')->paginate(20),
             'permissions' => User::PERMISSIONS,
             'permissionLabels' => User::PERMISSION_LABELS,
+            'permissionDescriptions' => User::PERMISSION_DESCRIPTIONS,
+            'permissionGroups' => User::PERMISSION_GROUPS,
             'canManagePermissions' => request()->user()?->can('manage-permissions') ?? false,
         ]);
     }
@@ -99,6 +101,30 @@ class UserController extends Controller
         $user->update(['permissions' => $effective]);
 
         return back()->with('success', "Permissions updated for {$user->name}.");
+    }
+
+    /**
+     * Reset a user's toggles to their role defaults, by clearing
+     * the stored overrides. The user keeps their role.
+     */
+    public function resetPermissions(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-permissions');
+        Gate::authorize('updatePermissions', $user);
+
+        // Resetting must not remove the last holder of a permission
+        // the role default does not grant.
+        foreach ([User::PERMISSION_MANAGE_USERS, User::PERMISSION_MANAGE_PERMISSIONS] as $permission) {
+            $roleDefault = User::rolePermissions($user->role)[$permission] ?? false;
+
+            if ($user->hasPermission($permission) && ! $roleDefault && $this->countUsersWithPermission($permission, $user) < 1) {
+                return back()->withErrors(['permissions' => 'You cannot reset the last user with the ' . User::PERMISSION_LABELS[$permission] . ' permission.']);
+            }
+        }
+
+        $user->update(['permissions' => null]);
+
+        return back()->with('success', "Permissions reset to the {$user->role} defaults for {$user->name}.");
     }
 
     private function countUsersWithPermission(string $permission, User $except): int
