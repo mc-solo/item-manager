@@ -275,6 +275,19 @@ server, in `DevicePolicy` and in the controllers, not only hidden in the
 app. The list itself is also scoped: a technician only ever sees orders
 assigned to them.
 
+A role is only the default. An admin can grant or take away one
+permission at a time for one user, with the toggles in Manage Users
+(`/admin/users`, Permissions section, `manage_permissions` only).
+The toggles are stored as per-user overrides on `users.permissions`
+(`null` means role defaults) and are enforced the same way on web
+and on API v1: a user without a permission gets a 403 when they call
+the route directly, not just a hidden button. Changing a role resets
+that user's toggles to the new role defaults. The permissions are
+`view_orders`, `view_all_orders`, `create_orders`, `edit_orders`,
+`assign_orders`, `complete_orders`, `delete_orders`,
+`export_orders`, `bulk_update_orders`, `bulk_delete_orders`,
+`manage_users`, `manage_permissions`.
+
 | Action | Admin | Hardware technician | Software technician | Reception |
 | --- | --- | --- | --- | --- |
 | Log in, view own user | Yes | Yes | Yes | Yes |
@@ -291,10 +304,11 @@ assigned to them.
 
 Notes:
 
-- Any authenticated user can create an order, exactly like the web.
-  `DevicePolicy::create()` returns true for every authenticated user.
+- Any user with the `create_orders` permission can create an order,
+  exactly like the web. By default every role holds it.
 - Reception can add an order and assign it, and can view orders read-only,
-  but cannot edit, complete, delete, bulk change or export.
+  but cannot edit, complete, delete, bulk change or export, unless an
+  admin grants that one permission with a toggle.
 - There is no user-management endpoint in the API. Users are managed in
   the web app at `/admin/users` (admin only).
 

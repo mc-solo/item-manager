@@ -9,13 +9,13 @@
             <option value="mark_completed">Mark completed</option>
             <option value="mark_cancelled">Mark cancelled</option>
             <option value="mark_delivered">Mark delivered</option>
-            <option value="delete" x-show="isAdmin">Delete (admin only)</option>
+            <option value="delete" x-show="canBulkDeleteOrders">Delete</option>
         </select>
         <button type="button" @click="applyBulk()" :disabled="isBulkWorking || !bulkAction" class="shrink-0 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900">
             <span x-show="!isBulkWorking">Apply</span><span x-show="isBulkWorking">Applying...</span>
         </button>
         <button type="button" @click="selected = []" class="shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">Clear selection</button>
-        <button type="button" x-show="isAdmin" @click="bulkAction = 'delete'; applyBulk()" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 focus:outline-none disabled:opacity-50" :disabled="isBulkWorking">
+        <button type="button" x-show="canBulkDeleteOrders" @click="bulkAction = 'delete'; applyBulk()" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 focus:outline-none disabled:opacity-50" :disabled="isBulkWorking">
             <flux:icon.trash class="size-4" />
             Delete selected
         </button>
@@ -91,7 +91,7 @@
                                     <flux:icon.check-circle class="size-5" />
                                     <span class="sr-only">Mark as completed</span>
                                 </button>
-                                <button type="button" x-show="isAdmin" @click="deleteDevice(device)" title="Delete device" aria-label="Delete device" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
+                                <button type="button" x-show="canDeleteOrders" @click="deleteDevice(device)" title="Delete device" aria-label="Delete device" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
                                     <flux:icon.trash class="size-5" />
                                     <span class="sr-only">Delete device</span>
                                 </button>
@@ -168,7 +168,7 @@
                         <flux:icon.check-circle class="size-5" />
                         <span class="sr-only">Mark as completed</span>
                     </button>
-                    <button type="button" x-show="isAdmin" @click="deleteDevice(device)" title="Delete device" aria-label="Delete device" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
+                    <button type="button" x-show="canDeleteOrders" @click="deleteDevice(device)" title="Delete device" aria-label="Delete device" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
                         <flux:icon.trash class="size-5" />
                         <span class="sr-only">Delete device</span>
                     </button>
