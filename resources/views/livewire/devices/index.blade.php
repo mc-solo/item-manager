@@ -49,7 +49,8 @@
     selected: [],
     bulkAction: '',
     isBulkWorking: false,
-    isAdmin: {{ auth()->user()?->isAdmin() ? 'true' : 'false' }},
+    canDeleteOrders: {{ auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_ORDERS) ? 'true' : 'false' }},
+    canBulkDeleteOrders: {{ auth()->user()?->hasPermission(\App\Models\User::PERMISSION_BULK_DELETE_ORDERS) ? 'true' : 'false' }},
 
     init() {
         if (window.innerWidth < 640) {
@@ -161,7 +162,7 @@
             });
             const result = await response.json();
             if (response.status === 403) {
-                throw new Error('Only admins can delete devices.');
+                throw new Error('You do not have permission to delete devices.');
             }
             if (!response.ok || !result.success) {
                 throw new Error(result.message || 'Bulk action failed.');
@@ -208,7 +209,7 @@
     },
 
     async deleteDevice(device) {
-        if (!device || !this.isAdmin) {
+        if (!device || !this.canDeleteOrders) {
             return;
         }
         this.deleteTarget = device;
@@ -247,7 +248,7 @@
                 }
             });
             if (response.status === 403) {
-                throw new Error('Only admins can delete devices.');
+                throw new Error('You do not have permission to delete devices.');
             }
             if (!response.ok) {
                 throw new Error('Unable to delete this device.');

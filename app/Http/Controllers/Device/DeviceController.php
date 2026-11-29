@@ -237,8 +237,9 @@ class DeviceController extends Controller
         $ids = $request->validated()['ids'];
         $action = $request->validated()['action'];
 
-        // A technician may only touch their own assigned orders.
-        if (! $request->user()?->isAdmin()) {
+        // A user without view_all_orders may only touch their own
+        // assigned orders, even for a bulk action they hold.
+        if (! $request->user()?->hasPermission(User::PERMISSION_VIEW_ALL_ORDERS)) {
             $owned = Device::whereIn('id', $ids)->where('assigned_to', $request->user()->id)->count();
 
             if ($owned !== count($ids)) {

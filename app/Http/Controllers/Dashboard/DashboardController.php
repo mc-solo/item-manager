@@ -69,8 +69,8 @@ class DashboardController extends Controller
             'needsAttention' => (clone $devices)->whereIn('repair_status', ['pending', 'in_progress'])->oldest('created_at')->limit(5)->get(),
         ];
 
-        // Admin only: who can use the shop.
-        if ($user?->isAdmin()) {
+        // Manage-users only: who can use the shop.
+        if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
             $data['totalUsers'] = User::count();
             $data['adminCount'] = User::where('role', User::ROLE_ADMIN)->count();
             $data['hardwareTechnicianCount'] = User::where('role', User::ROLE_HARDWARE_TECHNICIAN)->count();

@@ -3,7 +3,7 @@
 
 <div class="mx-auto max-w-4xl p-4 sm:p-6">
     <h1 class="mb-2 text-2xl font-bold text-neutral-900 dark:text-neutral-100">Manage Users</h1>
-    <p class="mb-6 text-sm text-neutral-500">Admins can do everything, including deleting devices. Hardware and software technicians can create, edit and complete the devices assigned to them, but cannot delete them, change roles, or open this page. Reception can only add orders and assign them to a technician, and view orders read-only. Everyone logs in with their username or email plus their password.</p>
+    <p class="mb-6 text-sm text-neutral-500">Admins can do everything, including deleting devices. Hardware and software technicians can create, edit and complete the devices assigned to them, but cannot delete them, change roles, or open this page. Reception can only add orders and assign them to a technician, and view orders read-only. Everyone logs in with their username or email plus their password. A role is only the default: the permission toggles below can grant or take away one permission at a time, without changing the role. Changing a role resets that user's toggles to the new role defaults.</p>
 
     @if (session('success'))
         <div class="mb-4 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">{{ session('success') }}</div>
@@ -127,5 +127,42 @@
         </table>
     </div>
     <div class="mt-4">{{ $users->links() }}</div>
+
+    <div class="mt-8">
+        <h2 class="mb-1 text-lg font-semibold text-neutral-900 dark:text-neutral-100">Permissions</h2>
+        @if ($canManagePermissions)
+            <p class="mb-4 text-sm text-neutral-500">One toggle per permission, per user. A checked toggle is on. Saving takes effect on the next request, no deploy needed. You cannot remove your own Manage users or Manage permissions toggle.</p>
+            @foreach ($users as $user)
+                <div class="mb-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
+                    <h3 class="mb-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">{{ $user->name }} <span class="font-medium text-neutral-500">({{ $user->role }})</span></h3>
+                    <p class="mb-4 text-sm text-neutral-500">{{ $user->username ?? $user->email }}</p>
+                    <form method="POST" action="{{ route('admin.users.permissions', $user) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            @foreach ($permissions as $permission)
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">
+                                        @if (! ($user->is(auth()->user()) && in_array($permission, ['manage_users', 'manage_permissions'], true)))
+                                            <input type="hidden" name="permissions[{{ $permission }}]" value="0">
+                                        @endif
+                                        <input type="checkbox" name="permissions[{{ $permission }}]" value="1" @checked($user->effectivePermissions()[$permission] ?? false) @disabled($user->is(auth()->user()) && in_array($permission, ['manage_users', 'manage_permissions'], true))>
+                                        {{ $permissionLabels[$permission] ?? $permission }}
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 sm:w-auto dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
+                                Save permissions for {{ $user->name }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            @endforeach
+        @else
+            <p class="text-sm text-neutral-500">Permission toggles can only be changed by a user with the Manage permissions permission.</p>
+        @endif
+    </div>
 </div>
 @endcomponent

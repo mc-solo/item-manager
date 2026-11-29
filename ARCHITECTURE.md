@@ -72,7 +72,7 @@ the web app at `/admin/users` (admin only).
 
 | Model | Key fields | Notes |
 | --- | --- | --- |
-| `User` | `name`, `username`, `email`, `password`, `role` | `HasApiTokens` (Sanctum). `isAdmin()`, `isTechnician()`, `isReception()`. `assignedDevices()` |
+| `User` | `name`, `username`, `email`, `password`, `role`, `permissions` (JSON, nullable) | `HasApiTokens` (Sanctum). `isAdmin()`, `isTechnician()`, `isReception()`. `hasPermission()`, `effectivePermissions()` (role defaults in `rolePermissions()`, per-user overrides on top). `assignedDevices()` |
 | `Device` | `order_number`, `client_name`, `client_number`, `device_type`, `device_model`, `serial_number`, `imei`, `issue_description`, `repair_status`, `amount`, `assigned_to` | `STATUSES`: pending, in_progress, completed, cancelled, delivered. `DEVICE_TYPES`: mobile, laptop, tablet, pc, mac, other. Scopes: `forUser`, `search`, `status`, `deviceType`, `dateRange`, `amountRange`. `client_number` must start `09` or `07` and be 10 digits |
 | `Transaction` | `device_id`, `type`, `amount` | Payments recorded against a device (`type`: deposit, cash, ...) |
 | `Payment` | `device_id`, `amount`, `payment_method`, `status` | Payment record for a device |

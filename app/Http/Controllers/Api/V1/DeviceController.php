@@ -125,16 +125,17 @@ class DeviceController extends Controller
     }
 
     /**
-     * Assign an order to a technician. Only admin or reception can
-     * assign; there is no assign rule in DevicePolicy, so the check
-     * is explicit here, same as the web assign flow.
+     * Assign an order to a technician. Only a user with
+     * assign_orders can assign; there is no assign rule in
+     * DevicePolicy, so the check is explicit here, same as the
+     * web assign flow.
      */
     public function assign(Request $request, Device $device): JsonResponse
     {
         $user = $request->user();
 
-        if (! $user->isAdmin() && ! $user->isReception()) {
-            abort(403, 'Only an admin or reception can assign orders.');
+        if (! $user->hasPermission(User::PERMISSION_ASSIGN_ORDERS)) {
+            abort(403, 'Only a user with the assign orders permission can assign orders.');
         }
 
         $validated = $request->validate([

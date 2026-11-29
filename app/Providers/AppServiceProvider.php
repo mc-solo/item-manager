@@ -27,7 +27,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Device::class, DevicePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
-        // Admin-only area: the user list and role changes.
-        Gate::define('manage-users', fn (User $user) => $user->isAdmin());
+        // Admin-only area: the user list and role changes. A user
+        // granted manage_users without the admin role can use it too.
+        Gate::define('manage-users', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_USERS));
+
+        // Changing the permission toggles themselves, separate from
+        // managing users, so the two can be handed out separately.
+        Gate::define('manage-permissions', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_PERMISSIONS));
     }
 }

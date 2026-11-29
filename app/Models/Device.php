@@ -40,14 +40,16 @@ class Device extends Model
     }
 
     /**
-     * Scope a query to what the given user may see. Admins and
-     * reception see every order, assigned or not. A technician only
-     * sees orders assigned to them, so an unassigned order is
-     * invisible to technicians.
+     * Scope a query to what the given user may see. A user with
+     * view_all_orders sees every order, assigned or not. Anyone
+     * else only sees orders assigned to them, so an unassigned
+     * order is invisible to them. With no permission overrides
+     * this is exactly the old rule: admin and reception see all,
+     * technicians see only their own.
      */
     public function scopeForUser($query, $user)
     {
-        if ($user?->isAdmin() || $user?->isReception()) {
+        if ($user?->hasPermission(User::PERMISSION_VIEW_ALL_ORDERS)) {
             return $query;
         }
 
