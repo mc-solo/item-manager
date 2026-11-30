@@ -59,6 +59,7 @@
                     </div>
                     <p class="mt-4 truncate text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ number_format($totalCompletedAmount, 0) }} <span class="text-lg font-medium text-neutral-500 dark:text-neutral-400">ETB</span></p>
                     <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{{ number_format($completedThisMonthAmount, 0) }} ETB this month</p>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{{ number_format($quickOrdersThisMonthTotal, 0) }} ETB from quick orders this month</p>
                 </div>
             </div>
 

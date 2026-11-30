@@ -27,7 +27,7 @@
                 </div>
                 <div>
                     <label for="description" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">What was done</label>
-                    <input type="text" name="description" id="description" value="{{ old('description') }}" placeholder="Copied music to USB" required maxlength="255"
+                    <input type="text" name="description" id="description" value="{{ old('description', 'USB cable work') }}" required maxlength="255"
                         class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
                 </div>
             </div>

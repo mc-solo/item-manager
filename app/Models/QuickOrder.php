@@ -19,7 +19,6 @@ class QuickOrder extends Model
 
     public const TASK_TYPES = [
         'USB',
-        'File transfer',
         'Flashing',
         'Software install',
         'Other',

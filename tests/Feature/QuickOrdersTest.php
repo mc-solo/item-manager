@@ -17,6 +17,8 @@ test('every role can open the quick orders tab', function () {
             ->assertSee('Quick orders')
             ->assertSee('What was done')
             ->assertSee('Task type')
+            ->assertSee('USB cable work')
+            ->assertDontSee('File transfer')
             ->assertSee('Custom amount');
     }
 });

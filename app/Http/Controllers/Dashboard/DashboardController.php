@@ -70,14 +70,15 @@ class DashboardController extends Controller
             'needsAttention' => (clone $devices)->whereIn('repair_status', ['pending', 'in_progress'])->oldest('created_at')->limit(5)->get(),
         ];
 
-        // Quick orders today: an admin sees everyone's, anyone else sees only their own,
+        // Quick orders: an admin sees everyone's, anyone else sees only their own,
         // so the admin always knows who took each quick payment.
-        $quickOrdersTodayQuery = QuickOrder::with('user')->whereDate('created_at', today());
+        $quickOrdersScope = QuickOrder::query();
         if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
-            $quickOrdersTodayQuery->where('user_id', $user?->id);
+            $quickOrdersScope->where('user_id', $user?->id);
         }
-        $data['quickOrdersToday'] = (clone $quickOrdersTodayQuery)->latest('created_at')->latest('id')->limit(10)->get();
-        $data['quickOrdersTodayTotal'] = (clone $quickOrdersTodayQuery)->sum('amount');
+        $data['quickOrdersToday'] = (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
+        $data['quickOrdersTodayTotal'] = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
+        $data['quickOrdersThisMonthTotal'] = (clone $quickOrdersScope)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
 
         // Manage-users only: who can use the shop.
         if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
