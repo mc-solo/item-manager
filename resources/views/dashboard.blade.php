@@ -69,7 +69,7 @@
                     <div class="flex items-start justify-between gap-4">
                         <div>
                             <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Completed income</h2>
-                            <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Last 7 days, ETB from completed repairs</p>
+                            <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Last 7 days, ETB from completed repairs and quick orders</p>
                         </div>
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                             <flux:icon.chart-bar class="size-5" />
@@ -118,7 +118,7 @@
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Completed income</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($totalCompletedAmount, 0) }} ETB</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($todayCompletedAmount, 0) }} ETB</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments recorded</dt>

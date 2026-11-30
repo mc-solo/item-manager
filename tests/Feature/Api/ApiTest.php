@@ -204,5 +204,10 @@ test('dashboard totals include quick orders', function () {
         ->assertJsonPath('quickOrdersCount', 1)
         ->assertJsonPath('quickOrdersTodayTotal', 300)
         ->assertJsonPath('quickOrdersToday.0.description', 'USB cable work')
-        ->assertJsonPath('quickOrdersToday.0.recorded_by', $admin->name);
+        ->assertJsonPath('quickOrdersToday.0.recorded_by', $admin->name)
+        ->assertJsonPath('todayCompleted', 2)
+        ->assertJsonPath('todayCompletedAmount', 800)
+        ->assertJsonPath('weekDays.6.amount', 800)
+        ->assertJsonPath('transactionCount', 1)
+        ->assertJsonPath('transactionTotal', 300);
 });

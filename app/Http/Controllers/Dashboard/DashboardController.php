@@ -31,21 +31,11 @@ class DashboardController extends Controller
 
         $totalCompletedAmount = (clone $devices)->where('repair_status', 'completed')->sum('amount');
 
-        // Completed amount per day for the last 7 days, for the chart.
-        $weekDays = collect(range(6, 0))->map(function ($daysAgo) use ($devices) {
-            $date = today()->subDays($daysAgo);
-
-            return [
-                'label' => $date->format('D'),
-                'amount' => (float) (clone $devices)->where('repair_status', 'completed')
-                    ->whereDate('updated_at', $date)
-                    ->sum('amount'),
-            ];
-        });
-        $weekMax = max(1, $weekDays->max('amount'));
-
         // Quick orders: an admin sees everyone's, anyone else sees only their own,
         // so the admin always knows who took each quick payment.
+        // A quick order is finished on the spot, so it counts as completed
+        // work on the day it was done: in the chart, in today's figures,
+        // and in the payment totals.
         $quickOrdersScope = QuickOrder::query();
         if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
             $quickOrdersScope->where('user_id', $user?->id);
@@ -53,6 +43,22 @@ class DashboardController extends Controller
         $quickOrdersTotal = (clone $quickOrdersScope)->sum('amount');
         $quickOrdersCount = (clone $quickOrdersScope)->count();
         $quickOrdersThisMonthTotal = (clone $quickOrdersScope)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+        $quickOrdersTodayTotal = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
+        $quickOrdersTodayCount = (clone $quickOrdersScope)->whereDate('created_at', today())->count();
+
+        // Completed amount per day for the last 7 days, for the chart:
+        // completed repairs plus quick orders done that day.
+        $weekDays = collect(range(6, 0))->map(function ($daysAgo) use ($devices, $quickOrdersScope) {
+            $date = today()->subDays($daysAgo);
+
+            return [
+                'label' => $date->format('D'),
+                'amount' => (float) ((clone $devices)->where('repair_status', 'completed')
+                    ->whereDate('updated_at', $date)
+                    ->sum('amount') + (clone $quickOrdersScope)->whereDate('created_at', $date)->sum('amount')),
+            ];
+        });
+        $weekMax = max(1, $weekDays->max('amount'));
 
         $data = [
             'totalDevices' => (clone $devices)->count() + $quickOrdersCount,
@@ -67,11 +73,12 @@ class DashboardController extends Controller
             'quickOrdersCount' => $quickOrdersCount,
             'totalAmount' => (clone $devices)->sum('amount'),
             'todayReceived' => (clone $devices)->whereDate('created_at', today())->count(),
-            'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count(),
+            'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count() + $quickOrdersTodayCount,
+            'todayCompletedAmount' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->sum('amount') + $quickOrdersTodayTotal,
             'receivedThisWeek' => (clone $devices)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
             'completedThisMonthAmount' => (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount') + $quickOrdersThisMonthTotal,
-            'transactionCount' => (clone $transactions)->count(),
-            'transactionTotal' => (clone $transactions)->sum('amount'),
+            'transactionCount' => (clone $transactions)->count() + $quickOrdersCount,
+            'transactionTotal' => (clone $transactions)->sum('amount') + $quickOrdersTotal,
             'depositTotal' => (clone $transactions)->where('type', 'deposit')->sum('amount'),
             'cashTotal' => (clone $transactions)->where('type', 'cash')->sum('amount'),
             'weekDays' => $weekDays,
@@ -82,7 +89,7 @@ class DashboardController extends Controller
         ];
 
         $data['quickOrdersToday'] = (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
-        $data['quickOrdersTodayTotal'] = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
+        $data['quickOrdersTodayTotal'] = $quickOrdersTodayTotal;
         $data['quickOrdersThisMonthTotal'] = $quickOrdersThisMonthTotal;
 
         // Manage-users only: who can use the shop.

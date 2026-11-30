@@ -47,7 +47,7 @@ test('dashboard shows quick orders money and who took it', function () {
         ->assertDontSee('Flashed a phone')
         ->assertDontSee('Miki');
 });
-test('completed income row shows all completed income, not only today', function () {
+test('completed income row counts today quick orders, not yesterday repairs', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     Device::factory()->create([
         'repair_status' => 'completed',
@@ -55,10 +55,11 @@ test('completed income row shows all completed income, not only today', function
         'created_at' => now()->subDay(),
         'updated_at' => now()->subDay(),
     ]);
+    QuickOrder::create(['description' => 'USB cable work', 'task_type' => 'USB', 'amount' => 600, 'user_id' => $admin->id]);
 
     $content = $this->actingAs($admin)->get('/dashboard')->assertOk()->getContent();
 
     preg_match('/Completed income<\/dt>\s*<dd[^>]*>([\d,]+) ETB<\/dd>/', $content, $matches);
 
-    expect($matches[1] ?? null)->toBe('1,234');
+    expect($matches[1] ?? null)->toBe('600');
 });
