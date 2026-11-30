@@ -55,14 +55,8 @@ class UserController extends Controller
             'role' => 'required|string|in:' . implode(',', User::ROLES),
         ]);
 
-        // Never let an admin demote themselves and lock the shop out.
-        if ($user->is($request->user()) && $validated['role'] !== User::ROLE_ADMIN) {
-            return back()->withErrors(['role' => 'You cannot remove your own admin role.']);
-        }
-
-        // Never demote the last admin.
-        if ($user->isAdmin() && $validated['role'] !== User::ROLE_ADMIN && User::where('role', User::ROLE_ADMIN)->count() <= 1) {
-            return back()->withErrors(['role' => 'You cannot demote the last admin.']);
+        if ($error = $user->roleChangeError($request->user(), $validated['role'])) {
+            return back()->withErrors(['role' => $error]);
         }
 
         // A role change resets the toggles to the new role defaults,
@@ -85,17 +79,8 @@ class UserController extends Controller
         $incoming = array_intersect_key($validated['permissions'], array_flip(User::PERMISSIONS));
         $effective = array_merge($user->effectivePermissions(), array_map(fn ($value) => (bool) $value, $incoming));
 
-        // Never let anyone remove their own manage_users or
-        // manage_permissions and lock themselves out.
-        if ($user->is($request->user()) && (! $effective[User::PERMISSION_MANAGE_USERS] || ! $effective[User::PERMISSION_MANAGE_PERMISSIONS])) {
-            return back()->withErrors(['permissions' => 'You cannot remove your own manage users or manage permissions permission.']);
-        }
-
-        // Never remove the last holder of either permission.
-        foreach ([User::PERMISSION_MANAGE_USERS, User::PERMISSION_MANAGE_PERMISSIONS] as $permission) {
-            if (! $effective[$permission] && $this->countUsersWithPermission($permission, $user) < 1) {
-                return back()->withErrors(['permissions' => 'You cannot remove the last user with the ' . User::PERMISSION_LABELS[$permission] . ' permission.']);
-            }
+        if ($error = $user->permissionChangeError($request->user(), $effective)) {
+            return back()->withErrors(['permissions' => $error]);
         }
 
         $user->update(['permissions' => $effective]);
@@ -112,26 +97,13 @@ class UserController extends Controller
         Gate::authorize('manage-permissions');
         Gate::authorize('updatePermissions', $user);
 
-        // Resetting must not remove the last holder of a permission
-        // the role default does not grant.
-        foreach ([User::PERMISSION_MANAGE_USERS, User::PERMISSION_MANAGE_PERMISSIONS] as $permission) {
-            $roleDefault = User::rolePermissions($user->role)[$permission] ?? false;
-
-            if ($user->hasPermission($permission) && ! $roleDefault && $this->countUsersWithPermission($permission, $user) < 1) {
-                return back()->withErrors(['permissions' => 'You cannot reset the last user with the ' . User::PERMISSION_LABELS[$permission] . ' permission.']);
-            }
+        if ($error = $user->permissionResetError($request->user())) {
+            return back()->withErrors(['permissions' => $error]);
         }
 
         $user->update(['permissions' => null]);
 
         return back()->with('success', "Permissions reset to the {$user->role} defaults for {$user->name}.");
-    }
-
-    private function countUsersWithPermission(string $permission, User $except): int
-    {
-        return User::where('id', '!=', $except->id)->get()
-            ->filter(fn (User $other) => $other->hasPermission($permission))
-            ->count();
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse

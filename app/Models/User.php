@@ -253,6 +253,84 @@ class User extends Authenticatable
         return $this->hasPermission(self::PERMISSION_MANAGE_PERMISSIONS);
     }
 
+    /** The user shape the API returns, for login, /user and /users. */
+    public function apiPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'username' => $this->username,
+            'email' => $this->email,
+            'role' => $this->role,
+            'permissions' => $this->effectivePermissions(),
+            'has_custom_permissions' => $this->permissions !== null,
+        ];
+    }
+
+    public static function countUsersWithPermission(string $permission, ?User $except = null): int
+    {
+        $query = self::query();
+
+        if ($except) {
+            $query->where('id', '!=', $except->id);
+        }
+
+        return $query->get()->filter(fn (User $other) => $other->hasPermission($permission))->count();
+    }
+
+    /**
+     * Shared lockout guards for changing this user's toggles,
+     * used by both the web and the API controllers so the two
+     * can never drift apart. Returns an error message, or null
+     * when the change is allowed.
+     */
+    public function permissionChangeError(User $actor, array $effective): ?string
+    {
+        if ($this->is($actor) && (! ($effective[self::PERMISSION_MANAGE_USERS] ?? false) || ! ($effective[self::PERMISSION_MANAGE_PERMISSIONS] ?? false))) {
+            return 'You cannot remove your own manage users or manage permissions permission.';
+        }
+
+        foreach ([self::PERMISSION_MANAGE_USERS, self::PERMISSION_MANAGE_PERMISSIONS] as $permission) {
+            if (! ($effective[$permission] ?? false) && self::countUsersWithPermission($permission, $this) < 1) {
+                return 'You cannot remove the last user with the ' . self::PERMISSION_LABELS[$permission] . ' permission.';
+            }
+        }
+
+        return null;
+    }
+
+    /** Same shared guards for resetting this user's toggles to their role defaults. */
+    public function permissionResetError(User $actor): ?string
+    {
+        foreach ([self::PERMISSION_MANAGE_USERS, self::PERMISSION_MANAGE_PERMISSIONS] as $permission) {
+            $roleDefault = self::rolePermissions($this->role)[$permission] ?? false;
+
+            if ($this->is($actor) && $this->hasPermission($permission) && ! $roleDefault) {
+                return 'You cannot reset your own ' . self::PERMISSION_LABELS[$permission] . ' permission away.';
+            }
+
+            if ($this->hasPermission($permission) && ! $roleDefault && self::countUsersWithPermission($permission, $this) < 1) {
+                return 'You cannot reset the last user with the ' . self::PERMISSION_LABELS[$permission] . ' permission.';
+            }
+        }
+
+        return null;
+    }
+
+    /** Shared guards for changing this user's role. */
+    public function roleChangeError(User $actor, string $newRole): ?string
+    {
+        if ($this->is($actor) && $newRole !== self::ROLE_ADMIN) {
+            return 'You cannot remove your own admin role.';
+        }
+
+        if ($this->isAdmin() && $newRole !== self::ROLE_ADMIN && self::where('role', self::ROLE_ADMIN)->count() <= 1) {
+            return 'You cannot demote the last admin.';
+        }
+
+        return null;
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *

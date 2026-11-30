@@ -55,13 +55,7 @@ class AuthController extends Controller
         RateLimiter::clear($this->throttleKey($request));
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'username' => $user->username,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
+            'user' => $user->apiPayload(),
             'token' => $user->createToken('flutter-app')->plainTextToken,
         ]);
     }
@@ -79,15 +73,7 @@ class AuthController extends Controller
 
     public function user(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        return response()->json([
-            'id' => $user->id,
-            'name' => $user->name,
-            'username' => $user->username,
-            'email' => $user->email,
-            'role' => $user->role,
-        ]);
+        return response()->json($request->user()->apiPayload());
     }
 
     /**

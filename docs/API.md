@@ -46,7 +46,11 @@ login and named `flutter-app`.
 | --- | --- | --- | --- |
 | POST | `/api/v1/login` | No | Log in, get a token and the user |
 | POST | `/api/v1/logout` | Yes | Revoke the current token |
-| GET | `/api/v1/user` | Yes | The signed-in user |
+| GET | `/api/v1/user` | Yes | The signed-in user, with effective permissions |
+| GET | `/api/v1/users` | Yes | List users with their permissions (`manage_users` only) |
+| PUT | `/api/v1/users/{user}/role` | Yes | Change a user's role, resets their toggles (`manage_users` only) |
+| PUT | `/api/v1/users/{user}/permissions` | Yes | Set a user's permission toggles (`manage_permissions` only) |
+| PUT | `/api/v1/users/{user}/permissions/reset` | Yes | Reset a user's toggles to role defaults (`manage_permissions` only) |
 | GET | `/api/v1/dashboard` | Yes | Counts and amounts for the signed-in user |
 | GET | `/api/v1/technicians` | Yes | Technicians for the assign picker |
 | GET | `/api/v1/devices` | Yes | List orders, paginated, with search and filters |
@@ -56,7 +60,7 @@ login and named `flutter-app`.
 | PATCH | `/api/v1/devices/{device}/status` | Yes | Change only the repair status |
 | POST | `/api/v1/devices/{device}/assign` | Yes | Assign an order to a technician |
 | POST | `/api/v1/devices/{device}/complete` | Yes | Mark an order completed |
-| DELETE | `/api/v1/devices/{device}` | Yes | Delete an order (admin only) |
+| DELETE | `/api/v1/devices/{device}` | Yes | Delete an order (`delete_orders` only) |
 
 ### Login
 
@@ -71,7 +75,7 @@ Response `200`:
 
 ```json
 {
-  "user": {"id": 1, "name": "Miki", "username": "miki", "email": "miki@example.com", "role": "admin"},
+  "user": {"id": 1, "name": "Miki", "username": "miki", "email": "miki@example.com", "role": "admin", "permissions": {"view_orders": true, "view_all_orders": true, "create_orders": true, "edit_orders": true, "assign_orders": true, "complete_orders": true, "delete_orders": true, "export_orders": true, "bulk_update_orders": true, "bulk_delete_orders": true, "manage_users": true, "manage_permissions": true}, "has_custom_permissions": false},
   "token": "1|AbCdEfGh..."
 }
 ```
@@ -300,7 +304,7 @@ that user's toggles to the new role defaults. The permissions are
 | Delete an order | Yes | No (403) | No (403) | No (403) |
 | Dashboard | All orders | Own assigned orders | Own assigned orders | All orders |
 | Dashboard user counts | Yes | No | No | No |
-| Manage users | No endpoint | No endpoint | No endpoint | No endpoint |
+| Manage users | Yes | No (403) | No (403) | No (403) |
 
 Notes:
 
@@ -309,8 +313,20 @@ Notes:
 - Reception can add an order and assign it, and can view orders read-only,
   but cannot edit, complete, delete, bulk change or export, unless an
   admin grants that one permission with a toggle.
-- There is no user-management endpoint in the API. Users are managed in
-  the web app at `/admin/users` (admin only).
+- Every user object the API returns (login, `/user`, `/users`) carries
+  `permissions`, the effective map after overrides, and
+  `has_custom_permissions`, true when the user has stored overrides.
+  The Flutter app gates its buttons from that map, not from the role,
+  and falls back to the role defaults when the map is missing.
+- User management is available in the API and on the web, with the same
+  guards in both: `PUT /api/v1/users/{user}/permissions` takes the full
+  effective permissions map, `PUT .../permissions/reset` clears the
+  overrides back to the role defaults, and `PUT /api/v1/users/{user}/role`
+  changes the role and also resets the toggles. Removing your own
+  `manage_users` / `manage_permissions`, or removing the last holder of
+  either, returns `422`, exactly like the web forms. Creating users,
+  resetting passwords and deleting users are still web-only, at
+  `/admin/users`.
 
 ## Errors
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 // API v1. All endpoints live under /api/v1. There are no unversioned
@@ -15,6 +16,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/technicians', [DeviceController::class, 'technicians']);
+        Route::get('/users', [UserController::class, 'index']);
+        Route::put('/users/{user}/role', [UserController::class, 'updateRole']);
+        Route::put('/users/{user}/permissions', [UserController::class, 'updatePermissions']);
+        Route::put('/users/{user}/permissions/reset', [UserController::class, 'resetPermissions']);
         Route::get('/devices', [DeviceController::class, 'index']);
         Route::post('/devices', [DeviceController::class, 'store']);
         Route::get('/devices/{device}', [DeviceController::class, 'show']);
