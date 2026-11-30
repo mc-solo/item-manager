@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -68,6 +69,15 @@ class DashboardController extends Controller
             'recentDevices' => (clone $devices)->latest('created_at')->latest('id')->limit(10)->get(),
             'needsAttention' => (clone $devices)->whereIn('repair_status', ['pending', 'in_progress'])->oldest('created_at')->limit(5)->get(),
         ];
+
+        // Quick orders today: an admin sees everyone's, anyone else sees only their own,
+        // so the admin always knows who took each quick payment.
+        $quickOrdersTodayQuery = QuickOrder::with('user')->whereDate('created_at', today());
+        if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
+            $quickOrdersTodayQuery->where('user_id', $user?->id);
+        }
+        $data['quickOrdersToday'] = (clone $quickOrdersTodayQuery)->latest('created_at')->latest('id')->limit(10)->get();
+        $data['quickOrdersTodayTotal'] = (clone $quickOrdersTodayQuery)->sum('amount');
 
         // Manage-users only: who can use the shop.
         if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Device\DeviceController;
+use App\Http\Controllers\QuickOrderController;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
@@ -24,5 +25,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('devices/search', [DeviceController::class, 'search'])->name('devices.ajax-search');
     Route::post('devices/bulk', [DeviceController::class, 'bulk'])->name('devices.bulk');
     Route::get('devices/export', [DeviceController::class, 'export'])->name('devices.export');
+
+    // quick orders: small on-the-spot jobs, no full order needed
+    Route::get('quick-orders', [QuickOrderController::class, 'index'])->name('quick-orders.index');
+    Route::post('quick-orders', [QuickOrderController::class, 'store'])->name('quick-orders.store');
 
 });

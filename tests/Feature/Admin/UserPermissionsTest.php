@@ -173,6 +173,7 @@ test('manage users page shows custom and role default badges, groups and the mob
     $this->actingAs($admin)->get('/admin/users')->assertOk()
         ->assertSee('Custom')
         ->assertSee('Role default')
+        ->assertSee('disclosure')
         ->assertSee('Orders')
         ->assertSee('Users')
         ->assertSee('Can export the orders list as CSV.')

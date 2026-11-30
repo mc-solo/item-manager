@@ -12,6 +12,11 @@
 .dark .perm-toggle:checked + .perm-switch { background: #fafafa; }
 .dark .perm-toggle:checked + .perm-switch .perm-knob { background: #171717; }
 .dark .perm-toggle:focus-visible + .perm-switch { outline-color: #fafafa; }
+.disclosure summary { list-style: none; }
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary::marker { content: ''; }
+.disclosure .chev { transition: transform .15s; }
+.disclosure[open] .chev { transform: rotate(90deg); }
 </style>
 
 <div class="mx-auto max-w-4xl p-4 sm:p-6">
@@ -25,8 +30,8 @@
         <div class="mb-4 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">{{ $errors->first() }}</div>
     @endif
 
-    <details @if($errors->any()) open @endif class="mb-8 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-        <summary class="cursor-pointer p-4 text-lg font-semibold text-neutral-900 sm:p-6 dark:text-neutral-100">Add user</summary>
+    <details @if($errors->any()) open @endif class="disclosure mb-8 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+        <summary class="flex cursor-pointer items-center gap-2 p-4 text-lg font-semibold text-neutral-900 sm:p-6 dark:text-neutral-100"><flux:icon.chevron-right class="chev size-5 shrink-0 text-neutral-500" />Add user</summary>
         <div class="px-4 pb-4 sm:px-6 sm:pb-6">
             <p class="mb-4 text-sm text-neutral-500">Create a user account. Give them the username and password, they log in with those.</p>
             <form method="POST" action="{{ route('admin.users.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -188,16 +193,19 @@
         @if ($canManagePermissions)
             <p class="mb-4 text-sm text-neutral-500">Tap a user to open their toggles. A switch on is black. Saving takes effect on the next request, no deploy needed. You cannot remove your own Manage users or Manage permissions toggle.</p>
             @foreach ($users as $user)
-                <details class="mb-4 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-                    <summary class="cursor-pointer p-4 sm:p-6">
-                        <span class="text-base font-semibold text-neutral-900 dark:text-neutral-100">{{ $user->name }}</span>
-                        <span class="text-sm text-neutral-500">({{ $user->role }})</span>
-                        @if ($user->permissions !== null)
-                            <span class="ml-2 inline-flex items-center rounded-lg bg-neutral-900 px-2 py-1 text-xs font-semibold text-white dark:bg-neutral-100 dark:text-neutral-900">Custom</span>
-                        @else
-                            <span class="ml-2 inline-flex items-center rounded-lg border border-neutral-300 px-2 py-1 text-xs font-semibold text-neutral-500 dark:border-neutral-700">Role default</span>
-                        @endif
-                        <span class="block text-sm text-neutral-500">{{ $user->username ?? $user->email }} &middot; Edit permissions</span>
+                <details class="disclosure mb-4 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+                    <summary class="flex cursor-pointer items-start gap-2 p-4 sm:p-6">
+                        <flux:icon.chevron-right class="chev mt-1 size-5 shrink-0 text-neutral-500" />
+                        <span class="min-w-0">
+                            <span class="text-base font-semibold text-neutral-900 dark:text-neutral-100">{{ $user->name }}</span>
+                            <span class="text-sm text-neutral-500">({{ $user->role }})</span>
+                            @if ($user->permissions !== null)
+                                <span class="ml-2 inline-flex items-center rounded-lg bg-neutral-900 px-2 py-1 text-xs font-semibold text-white dark:bg-neutral-100 dark:text-neutral-900">Custom</span>
+                            @else
+                                <span class="ml-2 inline-flex items-center rounded-lg border border-neutral-300 px-2 py-1 text-xs font-semibold text-neutral-500 dark:border-neutral-700">Role default</span>
+                            @endif
+                            <span class="block text-sm text-neutral-500">{{ $user->username ?? $user->email }} &middot; Edit permissions</span>
+                        </span>
                     </summary>
                     <div class="px-4 pb-4 sm:px-6 sm:pb-6">
                         <form method="POST" action="{{ route('admin.users.permissions', $user) }}" data-permissions-form>

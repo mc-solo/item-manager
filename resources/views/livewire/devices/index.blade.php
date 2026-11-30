@@ -628,6 +628,11 @@
         .modal-scroll::-webkit-scrollbar { width: 6px; }
         .modal-scroll::-webkit-scrollbar-thumb { background: rgb(163 163 163 / 0.5); border-radius: 9999px; }
         .modal-scroll::-webkit-scrollbar-track { background: transparent; }
+        .disclosure summary { list-style: none; }
+        .disclosure summary::-webkit-details-marker { display: none; }
+        .disclosure summary::marker { content: ''; }
+        .disclosure .chev { transition: transform .15s; }
+        .disclosure[open] .chev { transform: rotate(90deg); }
     </style>
     <div x-show="showCreateModal" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4"
         style="display: none; z-index: 99999;" @keydown.escape.window="closeCreateModal()">
@@ -711,8 +716,8 @@
                     <p class="mt-1 text-xs text-neutral-900 dark:text-neutral-100" x-text="createValidationErrors.device_model?.[0]"></p>
                 </div>
 
-                <details class="md:col-span-2 rounded-lg border border-neutral-200 dark:border-neutral-700">
-                    <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800">More details (optional)</summary>
+                <details class="disclosure md:col-span-2 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                    <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800"><flux:icon.chevron-right class="chev size-5 shrink-0 text-neutral-500" />More details (optional)</summary>
                     <div class="grid grid-cols-1 gap-4 p-3 md:grid-cols-2">
 
                 <div>

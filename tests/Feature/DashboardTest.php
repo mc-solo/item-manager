@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\QuickOrder;
 use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -11,5 +12,32 @@ test('guests are redirected to the login page', function () {
 test('authenticated users can visit the dashboard', function () {
     $this->actingAs($user = User::factory()->create());
 
-    $this->get('/dashboard')->assertStatus(200);
+    $this->get('/dashboard')->assertStatus(200)
+        ->assertSee('Go to Orders')
+        ->assertDontSee('Go to Devices');
+});
+
+test('dashboard shows quick orders money and who took it', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'name' => 'Miki']);
+    $tech = User::factory()->create(['role' => 'hardware_technician', 'name' => 'Mesi']);
+
+    QuickOrder::create(['description' => 'Copied music to USB', 'amount' => 200, 'user_id' => $tech->id]);
+    QuickOrder::create(['description' => 'Flashed a phone', 'amount' => 500, 'user_id' => $admin->id]);
+
+    // Admin sees everyone's quick orders, with the name of who took each one.
+    $this->actingAs($admin)->get('/dashboard')->assertOk()
+        ->assertSee('Quick orders today')
+        ->assertSee('700')
+        ->assertSee('Copied music to USB')
+        ->assertSee('Mesi')
+        ->assertSee('Flashed a phone')
+        ->assertSee('Miki');
+
+    // A technician only sees their own quick orders.
+    $this->actingAs($tech)->get('/dashboard')->assertOk()
+        ->assertSee('Quick orders today')
+        ->assertSee('200')
+        ->assertSee('Copied music to USB')
+        ->assertDontSee('Flashed a phone')
+        ->assertDontSee('Miki');
 });

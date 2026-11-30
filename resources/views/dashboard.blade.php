@@ -10,7 +10,7 @@
                     <p class="text-sm text-neutral-500 dark:text-neutral-400">{{ now()->format('l, F j, Y') }} &middot; {{ $totalDevices }} orders in total</p>
                 </div>
                 <a href="{{ route('devices.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-700 focus:outline-none dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200">
-                    Go to Devices
+                    Go to Orders
                     <flux:icon.arrow-right class="size-4" />
                 </a>
             </div>
@@ -127,6 +127,10 @@
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments total</dt>
                             <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($transactionTotal, 0) }} ETB</dd>
                         </div>
+                        <div class="flex items-center justify-between py-3">
+                            <dt class="text-sm text-neutral-500 dark:text-neutral-400">Quick orders</dt>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrdersTodayTotal, 0) }} ETB</dd>
+                        </div>
                     </dl>
                     <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Received this week: {{ $receivedThisWeek }}</p>
                 </div>
@@ -146,6 +150,28 @@
                 <a href="{{ route('admin.users.index') }}" class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:bg-neutral-100 focus:outline-none dark:border-neutral-700 dark:hover:bg-neutral-800">Manage users</a>
             </div>
             @endcan
+
+            <!-- Quick orders today, with who took each payment -->
+            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="mb-4 flex items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Quick orders today</h2>
+                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Small on-the-spot jobs, {{ number_format($quickOrdersTodayTotal, 0) }} ETB taken today</p>
+                    </div>
+                    <a href="{{ route('quick-orders.index') }}" class="shrink-0 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:bg-neutral-100 focus:outline-none dark:border-neutral-700 dark:hover:bg-neutral-800">View all</a>
+                </div>
+                @forelse ($quickOrdersToday as $quickOrder)
+                    <div class="flex items-center justify-between gap-3 border-b border-neutral-100 py-3 last:border-0 dark:border-neutral-800/60">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-medium text-neutral-900 dark:text-white">{{ $quickOrder->description }}</p>
+                            <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $quickOrder->user->name ?? 'Unknown' }} &middot; {{ $quickOrder->created_at->format('h:i A') }}</p>
+                        </div>
+                        <p class="shrink-0 text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrder->amount, 2) }} ETB</p>
+                    </div>
+                @empty
+                    <p class="py-2 text-sm text-neutral-500 dark:text-neutral-400">No quick orders today yet.</p>
+                @endforelse
+            </div>
 
             <!-- Tier 3: recent orders table -->
             <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
