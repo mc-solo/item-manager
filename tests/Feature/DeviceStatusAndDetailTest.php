@@ -48,6 +48,17 @@ test('order detail page shows payments, remaining amount and the quick actions',
         ->assertDontSee("return confirm('Are you sure");
 });
 
+test('devices page has one add order button and a simple modal with no status select', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $content = $this->actingAs($admin)->get('/devices/index')->assertOk()->getContent();
+
+    expect(substr_count($content, 'Add order'))->toBe(1);
+    expect($content)->toContain('More details (optional)')
+        ->not->toContain('name="repair_status"')
+        ->not->toContain('fixed inset-x-0 bottom-0');
+});
+
 test('api detail already returns payments and the status endpoint accepts delivered', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $device = Device::factory()->create(['repair_status' => 'completed', 'amount' => 1000]);

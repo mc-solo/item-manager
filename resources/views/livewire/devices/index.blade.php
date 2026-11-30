@@ -623,15 +623,19 @@
         </div>
     </div>
 
+    <style>
+        .modal-scroll { scrollbar-width: thin; scrollbar-color: rgb(163 163 163 / 0.5) transparent; }
+        .modal-scroll::-webkit-scrollbar { width: 6px; }
+        .modal-scroll::-webkit-scrollbar-thumb { background: rgb(163 163 163 / 0.5); border-radius: 9999px; }
+        .modal-scroll::-webkit-scrollbar-track { background: transparent; }
+    </style>
     <div x-show="showCreateModal" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4"
         style="display: none; z-index: 99999;" @keydown.escape.window="closeCreateModal()">
         <div class="absolute inset-0 bg-black/50" @click="closeCreateModal()"></div>
         <div
-            class="relative z-10 w-full max-w-2xl rounded-xl bg-white p-4 shadow-xl sm:p-6 dark:bg-neutral-900 max-h-[90vh] overflow-y-auto">
-            <div class="mb-4 flex items-center justify-between">
+            class="modal-scroll relative z-10 w-full max-w-2xl rounded-xl bg-white p-4 shadow-xl sm:p-6 dark:bg-neutral-900 max-h-[90vh] overflow-y-auto">
+            <div class="mb-4">
                 <h2 class="text-xl font-bold text-neutral-900 dark:text-neutral-100">Add Repair Order</h2>
-                <button type="button" @click="closeCreateModal()"
-                    class="rounded-md px-2 py-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800">✕</button>
             </div>
 
             <div x-show="createError"
@@ -707,6 +711,10 @@
                     <p class="mt-1 text-xs text-neutral-900 dark:text-neutral-100" x-text="createValidationErrors.device_model?.[0]"></p>
                 </div>
 
+                <details class="md:col-span-2 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                    <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800">More details (optional)</summary>
+                    <div class="grid grid-cols-1 gap-4 p-3 md:grid-cols-2">
+
                 <div>
                     <label class="mb-1 block font-medium text-neutral-700 dark:text-neutral-200">Serial Number</label>
                     <input type="text" name="serial_number" x-model="createForm.serial_number"
@@ -740,6 +748,8 @@
                         characters).</p>
                     <p class="mt-1 text-xs text-neutral-900 dark:text-neutral-100" x-text="createValidationErrors.issue_description?.[0]"></p>
                 </div>
+                    </div>
+                </details>
 
                 <div>
                     <label class="mb-1 block font-medium text-neutral-700 dark:text-neutral-200">Assign To (Technician Type)</label>
@@ -776,23 +786,7 @@
                     <p class="mt-1 text-xs text-neutral-900 dark:text-neutral-100" x-text="createValidationErrors.assigned_to?.[0]"></p>
                 </div>
 
-                <div class="md:col-span-2">
-                    <label class="mb-1 block font-medium text-neutral-700 dark:text-neutral-200">Repair Status</label>
-                    <select name="repair_status" x-model="createForm.repair_status"
-                        @change="createTouched.repair_status = true; validateCreateField('repair_status')"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800"
-                        :class="{ 'border-neutral-900 dark:border-neutral-100': createValidationErrors.repair_status }"
-                        required>
-                        <option value="pending">Pending</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                        <option value="delivered">Delivered</option>
-                    </select>
-                    <p class="mt-1 text-xs text-neutral-900 dark:text-neutral-100" x-text="createValidationErrors.repair_status?.[0]"></p>
-                </div>
-
-                <div class="md:col-span-2 flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+<div class="md:col-span-2 flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                     <button type="button" @click="closeCreateModal()"
                         class="w-full rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 sm:w-auto dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">Cancel</button>
                     <button type="submit" :disabled="isCreating"
@@ -831,15 +825,5 @@
         </div>
     </div>
 
-    {{-- Sticky add button on phones, where the header button is a long scroll away. --}}
-    @if($canCreate ?? true)
-    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 p-3 backdrop-blur sm:hidden dark:border-neutral-700 dark:bg-neutral-900/95">
-        <button type="button" @click="openCreateModal()"
-            class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 text-base font-semibold text-white shadow-sm transition hover:bg-neutral-700 focus:outline-none dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
-            <flux:icon.plus class="size-5" />
-            Add order
-        </button>
-    </div>
-    @endif
 </div>
 @endcomponent
