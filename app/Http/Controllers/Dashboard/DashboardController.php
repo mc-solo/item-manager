@@ -14,9 +14,9 @@ class DashboardController extends Controller
 {
     /**
      * Display the dashboard view. Every number here comes from the
-     * devices and transactions tables, nothing is hardcoded.
-     * A technician only sees their own assigned orders, an admin
-     * sees the whole shop.
+     * devices, transactions and quick_orders tables, nothing is hardcoded.
+     * Quick orders count towards the shop totals too. A technician only
+     * sees their own assigned orders, an admin sees the whole shop.
      */
     public function index(Request $request): View
     {
@@ -44,21 +44,33 @@ class DashboardController extends Controller
         });
         $weekMax = max(1, $weekDays->max('amount'));
 
+        // Quick orders: an admin sees everyone's, anyone else sees only their own,
+        // so the admin always knows who took each quick payment.
+        $quickOrdersScope = QuickOrder::query();
+        if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
+            $quickOrdersScope->where('user_id', $user?->id);
+        }
+        $quickOrdersTotal = (clone $quickOrdersScope)->sum('amount');
+        $quickOrdersCount = (clone $quickOrdersScope)->count();
+        $quickOrdersThisMonthTotal = (clone $quickOrdersScope)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+
         $data = [
-            'totalDevices' => (clone $devices)->count(),
+            'totalDevices' => (clone $devices)->count() + $quickOrdersCount,
             'statusCounts' => $statusCounts,
             'pendingCount' => (int) ($statusCounts['pending'] ?? 0),
             'inProgressCount' => (int) ($statusCounts['in_progress'] ?? 0),
             'completedCount' => (int) ($statusCounts['completed'] ?? 0),
             'deliveredCount' => (int) ($statusCounts['delivered'] ?? 0),
             'cancelledCount' => (int) ($statusCounts['cancelled'] ?? 0),
-            'totalCompletedAmount' => $totalCompletedAmount,
+            'totalCompletedAmount' => $totalCompletedAmount + $quickOrdersTotal,
+            'quickOrdersTotal' => $quickOrdersTotal,
+            'quickOrdersCount' => $quickOrdersCount,
             'totalAmount' => (clone $devices)->sum('amount'),
             'todayReceived' => (clone $devices)->whereDate('created_at', today())->count(),
             'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count(),
             'todayCompletedAmount' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->sum('amount'),
             'receivedThisWeek' => (clone $devices)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
-            'completedThisMonthAmount' => (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
+            'completedThisMonthAmount' => (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount') + $quickOrdersThisMonthTotal,
             'transactionCount' => (clone $transactions)->count(),
             'transactionTotal' => (clone $transactions)->sum('amount'),
             'depositTotal' => (clone $transactions)->where('type', 'deposit')->sum('amount'),
@@ -70,15 +82,9 @@ class DashboardController extends Controller
             'needsAttention' => (clone $devices)->whereIn('repair_status', ['pending', 'in_progress'])->oldest('created_at')->limit(5)->get(),
         ];
 
-        // Quick orders: an admin sees everyone's, anyone else sees only their own,
-        // so the admin always knows who took each quick payment.
-        $quickOrdersScope = QuickOrder::query();
-        if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
-            $quickOrdersScope->where('user_id', $user?->id);
-        }
         $data['quickOrdersToday'] = (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
         $data['quickOrdersTodayTotal'] = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
-        $data['quickOrdersThisMonthTotal'] = (clone $quickOrdersScope)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+        $data['quickOrdersThisMonthTotal'] = $quickOrdersThisMonthTotal;
 
         // Manage-users only: who can use the shop.
         if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {

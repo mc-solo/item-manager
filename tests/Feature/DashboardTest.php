@@ -25,11 +25,12 @@ test('dashboard shows quick orders money and who took it', function () {
     QuickOrder::create(['description' => 'Flashed a phone', 'amount' => 500, 'user_id' => $admin->id]);
 
     // Admin sees everyone's quick orders, with the name of who took each one,
-    // and the quick money is in the income card too.
+    // and the quick money is in the income card too. The totals include quick orders.
     $this->actingAs($admin)->get('/dashboard')->assertOk()
         ->assertSee('Quick orders today')
         ->assertSee('700')
         ->assertSee('USB')
+        ->assertSee('2 orders in total')
         ->assertSee('from quick orders this month')
         ->assertSee('Copied music to USB')
         ->assertSee('Mesi')
@@ -40,6 +41,7 @@ test('dashboard shows quick orders money and who took it', function () {
     $this->actingAs($tech)->get('/dashboard')->assertOk()
         ->assertSee('Quick orders today')
         ->assertSee('200')
+        ->assertSee('1 orders in total')
         ->assertSee('Copied music to USB')
         ->assertDontSee('Flashed a phone')
         ->assertDontSee('Miki');

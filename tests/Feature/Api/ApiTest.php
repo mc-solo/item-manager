@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Device;
+use App\Models\QuickOrder;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
@@ -185,4 +186,23 @@ test('dashboard returns counts for the signed in user', function () {
         ->assertJsonPath('completedCount', 1)
         ->assertJsonPath('totalCompletedAmount', 500)
         ->assertJsonStructure(['statusCounts', 'weekDays', 'amountByType', 'recentDevices', 'needsAttention', 'totalUsers']);
+});
+
+test('dashboard totals include quick orders', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Device::factory()->create(['repair_status' => 'completed', 'amount' => 500]);
+    QuickOrder::create(['description' => 'USB cable work', 'task_type' => 'USB', 'amount' => 300, 'user_id' => $admin->id]);
+
+    Sanctum::actingAs($admin);
+
+    $this->getJson('/api/v1/dashboard')
+        ->assertOk()
+        ->assertJsonPath('totalDevices', 2)
+        ->assertJsonPath('totalCompletedAmount', 800)
+        ->assertJsonPath('completedThisMonthAmount', 800)
+        ->assertJsonPath('quickOrdersTotal', 300)
+        ->assertJsonPath('quickOrdersCount', 1)
+        ->assertJsonPath('quickOrdersTodayTotal', 300)
+        ->assertJsonPath('quickOrdersToday.0.description', 'USB cable work')
+        ->assertJsonPath('quickOrdersToday.0.recorded_by', $admin->name);
 });

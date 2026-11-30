@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\DeviceResource;
 use App\Models\Device;
+use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -14,9 +15,10 @@ class DashboardController extends Controller
 {
     /**
      * Same queries as the web DashboardController, returned as JSON.
-     * Every number comes from the devices and transactions tables,
-     * nothing is hardcoded. A technician only sees their own assigned
-     * orders, an admin sees the whole shop.
+     * Every number comes from the devices, transactions and quick_orders
+     * tables, nothing is hardcoded. Quick orders count towards the shop
+     * totals too. A technician only sees their own assigned orders, an
+     * admin sees the whole shop.
      */
     public function index(Request $request): JsonResponse
     {
@@ -44,21 +46,45 @@ class DashboardController extends Controller
         });
         $weekMax = max(1, $weekDays->max('amount'));
 
+        // Quick orders: an admin sees everyone's, anyone else sees only their own.
+        $quickOrdersScope = QuickOrder::query();
+        if (! $user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
+            $quickOrdersScope->where('user_id', $user?->id);
+        }
+        $quickOrdersTotal = (clone $quickOrdersScope)->sum('amount');
+        $quickOrdersCount = (clone $quickOrdersScope)->count();
+        $quickOrdersThisMonthTotal = (clone $quickOrdersScope)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+
         $data = [
-            'totalDevices' => (clone $devices)->count(),
+            'totalDevices' => (clone $devices)->count() + $quickOrdersCount,
             'statusCounts' => $statusCounts->all(),
             'pendingCount' => (int) ($statusCounts['pending'] ?? 0),
             'inProgressCount' => (int) ($statusCounts['in_progress'] ?? 0),
             'completedCount' => (int) ($statusCounts['completed'] ?? 0),
             'deliveredCount' => (int) ($statusCounts['delivered'] ?? 0),
             'cancelledCount' => (int) ($statusCounts['cancelled'] ?? 0),
-            'totalCompletedAmount' => (float) $totalCompletedAmount,
+            'totalCompletedAmount' => (float) ($totalCompletedAmount + $quickOrdersTotal),
+            'quickOrdersTotal' => (float) $quickOrdersTotal,
+            'quickOrdersCount' => $quickOrdersCount,
+            'quickOrdersTodayTotal' => (float) (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount'),
+            'quickOrdersThisMonthTotal' => (float) $quickOrdersThisMonthTotal,
+            'quickOrdersToday' => (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get()
+                ->map(fn (QuickOrder $quickOrder) => [
+                    'id' => $quickOrder->id,
+                    'description' => $quickOrder->description,
+                    'task_type' => $quickOrder->task_type,
+                    'amount' => (float) $quickOrder->amount,
+                    'recorded_by' => $quickOrder->user->name ?? null,
+                    'created_at' => $quickOrder->created_at->toISOString(),
+                ])
+                ->values()
+                ->all(),
             'totalAmount' => (float) (clone $devices)->sum('amount'),
             'todayReceived' => (clone $devices)->whereDate('created_at', today())->count(),
             'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count(),
             'todayCompletedAmount' => (float) (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->sum('amount'),
             'receivedThisWeek' => (clone $devices)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
-            'completedThisMonthAmount' => (float) (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
+            'completedThisMonthAmount' => (float) ((clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount') + $quickOrdersThisMonthTotal),
             'transactionCount' => (clone $transactions)->count(),
             'transactionTotal' => (float) (clone $transactions)->sum('amount'),
             'depositTotal' => (float) (clone $transactions)->where('type', 'deposit')->sum('amount'),
