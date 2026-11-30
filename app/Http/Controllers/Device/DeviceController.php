@@ -7,6 +7,7 @@ use App\Http\Requests\BulkDeviceRequest;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Http\Requests\UpdateDeviceRequest;
 use App\Models\Device;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -243,6 +244,27 @@ class DeviceController extends Controller
         $device->update(['repair_status' => $validated['repair_status']]);
 
         return redirect()->back()->with('success', 'Order marked as ' . str_replace('_', ' ', $validated['repair_status']) . '.');
+    }
+
+    // record a payment against an order (deposit or cash).
+    // Until now nothing in the app could create a transaction, so the
+    // dashboard payment totals could only ever show 0.
+    public function storePayment(Request $request, Device $device): RedirectResponse
+    {
+        Gate::authorize('update', $device);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999'],
+            'type' => ['required', 'string', 'in:deposit,cash'],
+        ]);
+
+        Transaction::create([
+            'device_id' => $device->id,
+            'amount' => $validated['amount'],
+            'type' => $validated['type'],
+        ]);
+
+        return redirect()->back()->with('success', 'Payment of ' . number_format((float) $validated['amount'], 2) . ' ETB recorded.');
     }
 
     /**

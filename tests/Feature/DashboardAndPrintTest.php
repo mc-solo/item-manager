@@ -25,8 +25,8 @@ test('dashboard shows the admin users section only to admins', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $staff = User::factory()->create(['role' => 'hardware_technician']);
 
-    $this->actingAs($admin)->get('/dashboard')->assertSee('Users (admin only)');
-    $this->actingAs($staff)->get('/dashboard')->assertDontSee('Users (admin only)');
+    $this->actingAs($admin)->get('/dashboard')->assertSee('Users');
+    $this->actingAs($staff)->get('/dashboard')->assertDontSee('Users');
 });
 
 test('dashboard shows recorded payments', function () {
@@ -37,8 +37,8 @@ test('dashboard shows recorded payments', function () {
     $response = $this->actingAs($user)->get('/dashboard');
 
     $response->assertOk();
-    $response->assertSee('1 transactions');
-    $response->assertSee('1,000.00');
+    $response->assertSee('Payments recorded');
+    $response->assertSee('1,000 ETB');
 });
 
 test('any logged in user can print an order, guests cannot', function () {

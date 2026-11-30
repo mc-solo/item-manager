@@ -74,3 +74,40 @@ test('api detail already returns payments and the status endpoint accepts delive
         ->assertOk()
         ->assertJsonPath('data.repair_status', 'delivered');
 });
+
+test('a payment can be recorded from the order detail page and the dashboard totals move', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $device = Device::factory()->create(['repair_status' => 'completed', 'amount' => 1000]);
+
+    $this->actingAs($admin)->post("/devices/{$device->id}/payments", [
+        'amount' => '1000',
+        'type' => 'cash',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('transactions', [
+        'device_id' => $device->id,
+        'amount' => 1000,
+        'type' => 'cash',
+    ]);
+
+    $this->actingAs($admin)->get("/devices/show/{$device->id}")->assertOk()
+        ->assertSee('1,000.00')
+        ->assertSee('Fully paid.');
+
+    $this->actingAs($admin)->get('/dashboard')->assertOk()
+        ->assertSee('Payments recorded')
+        ->assertSee('1,000.00');
+});
+
+test('reception cannot record a payment on an order they cannot edit', function () {
+    $tech = User::factory()->create(['role' => 'hardware_technician']);
+    $reception = User::factory()->create(['role' => 'reception']);
+    $device = Device::factory()->create(['repair_status' => 'pending', 'amount' => 1000, 'assigned_to' => $tech->id]);
+
+    $this->actingAs($reception)->post("/devices/{$device->id}/payments", [
+        'amount' => '500',
+        'type' => 'cash',
+    ])->assertForbidden();
+
+    $this->assertDatabaseCount('transactions', 0);
+});
