@@ -68,7 +68,6 @@ class DashboardController extends Controller
             'totalAmount' => (clone $devices)->sum('amount'),
             'todayReceived' => (clone $devices)->whereDate('created_at', today())->count(),
             'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count(),
-            'todayCompletedAmount' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->sum('amount'),
             'receivedThisWeek' => (clone $devices)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
             'completedThisMonthAmount' => (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount') + $quickOrdersThisMonthTotal,
             'transactionCount' => (clone $transactions)->count(),

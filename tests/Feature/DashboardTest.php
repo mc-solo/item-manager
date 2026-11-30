@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Device;
 use App\Models\QuickOrder;
 use App\Models\User;
 
@@ -45,4 +46,19 @@ test('dashboard shows quick orders money and who took it', function () {
         ->assertSee('Copied music to USB')
         ->assertDontSee('Flashed a phone')
         ->assertDontSee('Miki');
+});
+test('completed income row shows all completed income, not only today', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Device::factory()->create([
+        'repair_status' => 'completed',
+        'amount' => 1234,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
+    ]);
+
+    $content = $this->actingAs($admin)->get('/dashboard')->assertOk()->getContent();
+
+    preg_match('/Completed income<\/dt>\s*<dd[^>]*>([\d,]+) ETB<\/dd>/', $content, $matches);
+
+    expect($matches[1] ?? null)->toBe('1,234');
 });

@@ -118,7 +118,7 @@
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Completed income</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($todayCompletedAmount, 0) }} ETB</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($totalCompletedAmount, 0) }} ETB</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments recorded</dt>
