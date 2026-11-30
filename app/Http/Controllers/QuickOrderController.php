@@ -23,11 +23,13 @@ class QuickOrderController extends Controller
     {
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:255'],
+            'task_type' => ['required', 'string', 'in:' . implode(',', QuickOrder::TASK_TYPES)],
             'amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
         ]);
 
         QuickOrder::create([
             'description' => $validated['description'],
+            'task_type' => $validated['task_type'],
             'amount' => $validated['amount'],
             'user_id' => $request->user()->id,
         ]);

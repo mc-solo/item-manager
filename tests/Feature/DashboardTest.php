@@ -28,6 +28,7 @@ test('dashboard shows quick orders money and who took it', function () {
     $this->actingAs($admin)->get('/dashboard')->assertOk()
         ->assertSee('Quick orders today')
         ->assertSee('700')
+        ->assertSee('USB')
         ->assertSee('Copied music to USB')
         ->assertSee('Mesi')
         ->assertSee('Flashed a phone')

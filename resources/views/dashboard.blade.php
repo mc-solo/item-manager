@@ -163,7 +163,7 @@
                 @forelse ($quickOrdersToday as $quickOrder)
                     <div class="flex items-center justify-between gap-3 border-b border-neutral-100 py-3 last:border-0 dark:border-neutral-800/60">
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-medium text-neutral-900 dark:text-white">{{ $quickOrder->description }}</p>
+                            <p class="truncate text-sm font-medium text-neutral-900 dark:text-white"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</p>
                             <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $quickOrder->user->name ?? 'Unknown' }} &middot; {{ $quickOrder->created_at->format('h:i A') }}</p>
                         </div>
                         <p class="shrink-0 text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrder->amount, 2) }} ETB</p>

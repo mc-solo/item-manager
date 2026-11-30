@@ -12,8 +12,17 @@ class QuickOrder extends Model
 
     protected $fillable = [
         'description',
+        'task_type',
         'amount',
         'user_id',
+    ];
+
+    public const TASK_TYPES = [
+        'USB',
+        'File transfer',
+        'Flashing',
+        'Software install',
+        'Other',
     ];
 
     protected $casts = [

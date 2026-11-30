@@ -13,25 +13,69 @@
     @endif
 
     <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
-        <form method="POST" action="{{ route('quick-orders.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+        <form method="POST" action="{{ route('quick-orders.store') }}" class="grid grid-cols-1 gap-4">
             @csrf
-            <div>
-                <label for="description" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">What was done</label>
-                <input type="text" name="description" id="description" value="{{ old('description') }}" placeholder="Copied music to USB" required maxlength="255"
-                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]">
+                <div>
+                    <label for="task_type" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Task type</label>
+                    <select name="task_type" id="task_type" required
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                        @foreach (\App\Models\QuickOrder::TASK_TYPES as $taskType)
+                            <option value="{{ $taskType }}" @selected(old('task_type', 'USB') === $taskType)>{{ $taskType }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="description" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">What was done</label>
+                    <input type="text" name="description" id="description" value="{{ old('description') }}" placeholder="Copied music to USB" required maxlength="255"
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                </div>
             </div>
             <div>
-                <label for="amount" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Amount paid (ETB)</label>
-                <input type="number" name="amount" id="amount" value="{{ old('amount') }}" placeholder="200" required min="0" step="0.01" inputmode="decimal"
-                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                <span class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Amount paid (ETB)</span>
+                <div class="flex flex-wrap gap-2" data-amount-buttons>
+                    @foreach ([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] as $preset)
+                        <button type="button" data-amount="{{ $preset }}" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold tabular-nums text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">{{ $preset }}</button>
+                    @endforeach
+                </div>
             </div>
-            <div>
-                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 sm:w-auto dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
-                    <flux:icon.bolt class="size-5" />
-                    Register
-                </button>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-[180px_auto] sm:items-end">
+                <div>
+                    <label for="amount" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Custom amount (ETB)</label>
+                    <input type="number" name="amount" id="amount" value="{{ old('amount') }}" placeholder="Type any amount" required min="0" step="0.01" inputmode="decimal"
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                </div>
+                <div>
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 sm:w-auto dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
+                        <flux:icon.bolt class="size-5" />
+                        Register
+                    </button>
+                </div>
             </div>
         </form>
+        <script>
+            (function () {
+                var amountInput = document.getElementById('amount');
+                var buttons = document.querySelectorAll('[data-amount-buttons] [data-amount]');
+                function markSelected(value) {
+                    buttons.forEach(function (button) {
+                        var active = button.getAttribute('data-amount') === String(value);
+                        button.classList.toggle('bg-neutral-900', active);
+                        button.classList.toggle('text-white', active);
+                        button.classList.toggle('dark:bg-neutral-100', active);
+                        button.classList.toggle('dark:text-neutral-900', active);
+                    });
+                }
+                buttons.forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        amountInput.value = button.getAttribute('data-amount');
+                        markSelected(amountInput.value);
+                    });
+                });
+                amountInput.addEventListener('input', function () { markSelected(amountInput.value); });
+                markSelected(amountInput.value);
+            })();
+        </script>
     </div>
 
     <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
@@ -56,7 +100,7 @@
                 <tbody>
                     @foreach ($quickOrders as $quickOrder)
                         <tr class="border-b border-neutral-100 last:border-0 dark:border-neutral-800">
-                            <td class="px-4 py-3 font-medium text-neutral-900 dark:text-neutral-100">{{ $quickOrder->description }}</td>
+                            <td class="px-4 py-3 font-medium text-neutral-900 dark:text-neutral-100"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</td>
                             <td class="px-4 py-3 text-neutral-500">{{ $quickOrder->user->name ?? 'Unknown' }}</td>
                             <td class="px-4 py-3 whitespace-nowrap text-neutral-500">{{ $quickOrder->created_at->format('d M Y, h:i A') }}</td>
                             <td class="px-4 py-3 text-right font-medium tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format($quickOrder->amount, 2) }} ETB</td>
@@ -71,7 +115,7 @@
             @foreach ($quickOrders as $quickOrder)
                 <div class="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                     <div class="flex items-start justify-between gap-3">
-                        <p class="font-medium text-neutral-900 dark:text-neutral-100">{{ $quickOrder->description }}</p>
+                        <p class="font-medium text-neutral-900 dark:text-neutral-100"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</p>
                         <p class="shrink-0 font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format($quickOrder->amount, 2) }} ETB</p>
                     </div>
                     <p class="mt-1 text-sm text-neutral-500">{{ $quickOrder->user->name ?? 'Unknown' }} &middot; {{ $quickOrder->created_at->format('d M Y, h:i A') }}</p>
