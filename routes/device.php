@@ -19,6 +19,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('devices/update/{device}', [DeviceController::class, 'update'])->name('device.update');
     Route::delete('devices/delete/{device}', [DeviceController::class, 'destroy'])->name('device.destroy');
     Route::post('devices/{device}/complete', [DeviceController::class, 'markAsCompleted'])->name('device.complete');
+    Route::post('devices/{device}/status', [DeviceController::class, 'updateStatus'])->name('device.status');
     Route::get('devices/create', [DeviceController::class, 'create'])->name('device.create');
     Route::get('devices/search', [DeviceController::class, 'search'])->name('devices.ajax-search');
     Route::post('devices/bulk', [DeviceController::class, 'bulk'])->name('devices.bulk');

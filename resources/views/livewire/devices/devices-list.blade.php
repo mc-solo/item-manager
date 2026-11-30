@@ -48,7 +48,7 @@
                         <td class="px-4 py-3 whitespace-nowrap font-medium" x-text="device.order_number"></td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span x-text="device.client_name"></span><br>
-                            <span class="text-xs text-neutral-500" x-text="device.client_number"></span>
+                            <a :href="'tel:' + device.client_number" class="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white" x-text="device.client_number"></a>
                         </td>
                         <td class="hidden px-4 py-3 whitespace-nowrap sm:table-cell">
                             <span
@@ -64,11 +64,11 @@
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
                                 :class="{
-                                    'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100': device.repair_status === 'pending',
-                                    'bg-neutral-300 text-neutral-900 dark:bg-neutral-600 dark:text-white': device.repair_status === 'in_progress',
-                                    'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900': device.repair_status === 'completed',
-                                    'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400 line-through': device.repair_status === 'cancelled',
-                                    'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100': device.repair_status === 'delivered'
+                                    'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200': device.repair_status === 'pending',
+                                    'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200': device.repair_status === 'in_progress',
+                                    'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200': device.repair_status === 'completed',
+                                    'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200': device.repair_status === 'cancelled',
+                                    'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200': device.repair_status === 'delivered'
                                 }">
                                 <span x-text="device.repair_status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
                             </span>
@@ -119,11 +119,11 @@
                         </div>
                         <span class="inline-flex shrink-0 items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                             :class="{
-                                'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100': device.repair_status === 'pending',
-                                'bg-neutral-300 text-neutral-900 dark:bg-neutral-600 dark:text-white': device.repair_status === 'in_progress',
-                                'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900': device.repair_status === 'completed',
-                                'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400 line-through': device.repair_status === 'cancelled',
-                                'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100': device.repair_status === 'delivered'
+                                'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200': device.repair_status === 'pending',
+                                'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200': device.repair_status === 'in_progress',
+                                'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200': device.repair_status === 'completed',
+                                'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200': device.repair_status === 'cancelled',
+                                'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200': device.repair_status === 'delivered'
                             }">
                             <span x-text="device.repair_status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
                         </span>
@@ -131,7 +131,7 @@
 
                     <div class="mt-4">
                         <div class="text-sm font-medium text-neutral-900 dark:text-white truncate" x-text="device.client_name"></div>
-                        <div class="text-sm text-neutral-500 dark:text-neutral-400" x-text="device.client_number"></div>
+                        <div><a :href="'tel:' + device.client_number" class="text-sm text-neutral-500 underline underline-offset-2 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white" x-text="device.client_number"></a></div>
                     </div>
 
                     <div class="mt-3">

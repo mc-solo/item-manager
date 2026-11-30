@@ -1,9 +1,6 @@
 <x-layouts.app :title="__('Dashboard')">
     @php
         $openCount = $pendingCount + $inProgressCount;
-        $openPct = $totalDevices > 0 ? round($openCount / $totalDevices * 100) : 0;
-        $completedPct = $totalDevices > 0 ? round($completedCount / $totalDevices * 100) : 0;
-        $deliveredPct = $totalDevices > 0 ? round($deliveredCount / $totalDevices * 100) : 0;
     @endphp
     <div class="min-h-screen bg-neutral-50 px-4 py-6 dark:bg-zinc-800 sm:px-6">
         <div class="mx-auto max-w-7xl space-y-6">
@@ -29,9 +26,6 @@
                     </div>
                     <p class="mt-4 text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ $totalDevices }}</p>
                     <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">All orders ever received</p>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                        <div class="h-full rounded-full bg-neutral-900 dark:bg-white" style="width: 100%"></div>
-                    </div>
                 </a>
 
                 <a href="{{ route('devices.index', ['status' => 'pending']) }}" class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
@@ -43,9 +37,6 @@
                     </div>
                     <p class="mt-4 text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ $openCount }}</p>
                     <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{{ $pendingCount }} pending &middot; {{ $inProgressCount }} in progress</p>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                        <div class="h-full rounded-full bg-neutral-900 dark:bg-white" style="width: {{ $openPct }}%"></div>
-                    </div>
                 </a>
 
                 <a href="{{ route('devices.index', ['status' => 'completed']) }}" class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
@@ -57,9 +48,6 @@
                     </div>
                     <p class="mt-4 text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ $completedCount }}</p>
                     <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{{ $deliveredCount }} delivered &middot; {{ $cancelledCount }} cancelled</p>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                        <div class="h-full rounded-full bg-neutral-900 dark:bg-white" style="width: {{ $completedPct }}%"></div>
-                    </div>
                 </a>
 
                 <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
@@ -71,9 +59,6 @@
                     </div>
                     <p class="mt-4 truncate text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ number_format($totalCompletedAmount, 0) }} <span class="text-lg font-medium text-neutral-500 dark:text-neutral-400">ETB</span></p>
                     <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{{ number_format($completedThisMonthAmount, 0) }} ETB this month</p>
-                    <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                        <div class="h-full rounded-full bg-neutral-900 dark:bg-white" style="width: {{ $deliveredPct }}%"></div>
-                    </div>
                 </div>
             </div>
 
@@ -187,10 +172,19 @@
                             @forelse ($recentDevices as $device)
                                 <tr class="border-b border-neutral-100 transition-colors last:border-0 hover:bg-neutral-50 dark:border-neutral-800/60 dark:hover:bg-neutral-800/50">
                                     <td class="py-4 pr-4"><a href="{{ route('device.show', $device) }}" class="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 dark:text-neutral-100 dark:decoration-neutral-700">{{ $device->order_number }}</a></td>
-                                    <td class="py-4 pr-4 text-neutral-900 dark:text-white">{{ $device->client_name }}<br><span class="text-xs text-neutral-500">{{ $device->client_number }}</span></td>
+                                    <td class="py-4 pr-4 text-neutral-900 dark:text-white">{{ $device->client_name }}<br><a href="tel:{{ $device->client_number }}" class="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white">{{ $device->client_number }}</a></td>
                                     <td class="hidden py-4 pr-4 text-neutral-500 dark:text-neutral-400 sm:table-cell">{{ ucfirst($device->device_type) }} {{ $device->device_model }}</td>
                                     <td class="py-4 pr-4">
-                                        <span class="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">{{ ucfirst(str_replace('_', ' ', $device->repair_status)) }}</span>
+                                        @php
+                                            $statusColors = [
+                                                'pending' => 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200',
+                                                'in_progress' => 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200',
+                                                'completed' => 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200',
+                                                'cancelled' => 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200',
+                                                'delivered' => 'bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200',
+                                            ];
+                                        @endphp
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $statusColors[$device->repair_status] ?? 'bg-gray-100 text-gray-800' }}">{{ ucfirst(str_replace('_', ' ', $device->repair_status)) }}</span>
                                     </td>
                                     <td class="py-4 text-right font-medium tabular-nums text-neutral-900 dark:text-white">{{ number_format($device->amount, 2) }} ETB</td>
                                     <td class="hidden py-4 pl-4 text-neutral-500 dark:text-neutral-400 md:table-cell">{{ $device->created_at->format('Y-m-d') }}</td>

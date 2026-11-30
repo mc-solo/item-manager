@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
@@ -16,8 +16,7 @@
         <flux:navlist variant="outline">
             <flux:navlist.group :heading="__('')" class="grid">
                 <flux:navlist.item icon="chart-pie" :href="route('dashboard')"
-                    :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard | Summary') }}
-                </flux:navlist.item>
+                    :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}
                 </flux:navlist.item>
                 @can('manage-users')
                 <flux:navlist.group :heading="__('Admin')" class="grid">
@@ -27,13 +26,9 @@
                 @endcan
                 <flux:navlist.group :heading="__('Orders')" class="grid">
                     <flux:navlist.item icon="device-phone-mobile" :href="route('devices.index')"
-                        :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Devices') }}</flux:navlist.item>
+                        :current="request()->routeIs('devices.*', 'device.*')" wire:navigate>{{ __('Orders') }}</flux:navlist.item>
                 </flux:navlist.group>
-                <!-- <flux:navlist.group :heading="__('Boss')" class="grid">
-                    <flux:navlist.item icon="users" :href="route('dashboard')"
-                        :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Customers') }}
-                    </flux:navlist.item>
-                </flux:navlist.group> -->
+            </flux:navlist.group>
         </flux:navlist>
 
         <flux:spacer />

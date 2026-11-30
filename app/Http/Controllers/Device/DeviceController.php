@@ -227,6 +227,25 @@ class DeviceController extends Controller
     }
 
     /**
+     * Move an order to another status from the detail page
+     * (start repair, mark delivered, cancel, reopen). Same Gate
+     * as update. Completed is not accepted here: that goes
+     * through markAsCompleted, which uses the complete gate.
+     */
+    public function updateStatus(Request $request, Device $device): RedirectResponse
+    {
+        Gate::authorize('update', $device);
+
+        $validated = $request->validate([
+            'repair_status' => 'required|string|in:pending,in_progress,delivered,cancelled',
+        ]);
+
+        $device->update(['repair_status' => $validated['repair_status']]);
+
+        return redirect()->back()->with('success', 'Order marked as ' . str_replace('_', ' ', $validated['repair_status']) . '.');
+    }
+
+    /**
      * Bulk actions on selected devices. Status changes are open to
      * technicians, but only on orders assigned to them; reception
      * cannot bulk change anything; delete is admin only and

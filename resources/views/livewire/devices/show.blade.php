@@ -1,8 +1,83 @@
 @component('components.layouts.app')
 @section('title', __('Device Details'))
 
-<div class="max-w-3xl mx-auto p-4 sm:p-6">
-    <h1 class="text-2xl font-bold mb-6 text-neutral-900 dark:text-neutral-100">Device Details</h1>
+@php
+    $statusColors = [
+        'pending' => 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200',
+        'in_progress' => 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200',
+        'completed' => 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200',
+        'cancelled' => 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200',
+        'delivered' => 'bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200',
+    ];
+    $paidTotal = $device->transaction->sum('amount');
+    $remaining = max(0, (float) $device->amount - (float) $paidTotal);
+@endphp
+
+<div class="max-w-3xl mx-auto p-4 sm:p-6" x-data="{ showDelete: false }">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">{{ $device->order_number }}</h1>
+            <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
+                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $statusColors[$device->repair_status] ?? 'bg-gray-100 text-gray-800' }}">
+                    {{ ucfirst(str_replace('_', ' ', $device->repair_status)) }}
+                </span>
+                <span>{{ number_format((float) $device->amount, 2) }} ETB</span>
+                <span>&middot; {{ $device->created_at->format('Y-m-d H:i') }}</span>
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('device.print', $device) }}" target="_blank"
+                class="inline-flex items-center gap-2 px-3 py-2 bg-neutral-900 text-white rounded-lg shadow hover:bg-neutral-700 text-sm font-semibold transition dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"><flux:icon.printer class="size-4" />Print</a>
+            @can('update', $device)
+            <a href="{{ route('device.edit', $device) }}"
+                class="inline-flex items-center gap-2 px-3 py-2 bg-neutral-200 text-neutral-900 hover:bg-neutral-300 rounded-lg shadow text-sm font-semibold transition dark:bg-neutral-700 dark:text-white dark:hover:bg-neutral-600"><flux:icon.pencil-square class="size-4" />Edit</a>
+            @endcan
+            @can('delete', $device)
+            <button type="button" @click="showDelete = true"
+                class="inline-flex items-center gap-2 px-3 py-2 bg-red-600 text-white rounded-lg shadow hover:bg-red-700 text-sm font-semibold transition cursor-pointer"><flux:icon.trash class="size-4" />Delete</button>
+            @endcan
+        </div>
+    </div>
+
+    {{-- Quick status actions, so the common move does not need the edit form. --}}
+    <div class="mb-6 flex flex-wrap gap-2">
+        @if ($device->repair_status === 'pending')
+            @can('update', $device)
+            <form method="POST" action="{{ route('device.status', $device) }}">
+                @csrf
+                <input type="hidden" name="repair_status" value="in_progress">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"><flux:icon.play class="size-4" />Start repair</button>
+            </form>
+            @endcan
+        @endif
+        @if ($device->repair_status === 'in_progress')
+            @can('complete', $device)
+            <form method="POST" action="{{ route('device.complete', $device) }}">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"><flux:icon.check-circle class="size-4" />Mark completed</button>
+            </form>
+            @endcan
+        @endif
+        @if ($device->repair_status === 'completed')
+            @can('update', $device)
+            <form method="POST" action="{{ route('device.status', $device) }}">
+                @csrf
+                <input type="hidden" name="repair_status" value="delivered">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"><flux:icon.check-circle class="size-4" />Mark delivered</button>
+            </form>
+            @endcan
+        @endif
+        @if (in_array($device->repair_status, ['pending', 'in_progress']))
+            @can('update', $device)
+            <form method="POST" action="{{ route('device.status', $device) }}">
+                @csrf
+                <input type="hidden" name="repair_status" value="cancelled">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">Cancel order</button>
+            </form>
+            @endcan
+        @endif
+    </div>
+
     @if (session('order_created'))
         <div
             class="mb-6 rounded-xl border border-neutral-300 bg-neutral-100 px-4 py-4 dark:border-neutral-700 dark:bg-neutral-800">
@@ -33,7 +108,7 @@
             </div>
             <div>
                 <dt class="font-medium text-neutral-700 dark:text-neutral-200">Client Number</dt>
-                <dd class="text-neutral-900 dark:text-neutral-100">{{ $device->client_number }}</dd>
+                <dd class="text-neutral-900 dark:text-neutral-100"><a href="tel:{{ $device->client_number }}" class="underline underline-offset-2 hover:text-neutral-600 dark:hover:text-neutral-300">{{ $device->client_number }}</a></dd>
             </div>
             <div>
                 <dt class="font-medium text-neutral-700 dark:text-neutral-200">Device Type</dt>
@@ -62,15 +137,6 @@
             <div>
                 <dt class="font-medium text-neutral-700 dark:text-neutral-200">Repair Status</dt>
                 <dd class="text-neutral-900 dark:text-neutral-100">
-                    @php
-                        $statusColors = [
-                            'pending' => 'bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-100',
-                            'in_progress' => 'bg-neutral-300 dark:bg-neutral-600 text-neutral-900 dark:text-white',
-                            'completed' => 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900',
-                            'cancelled' => 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400',
-                            'delivered' => 'bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-100',
-                        ];
-                    @endphp
                     <span
                         class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $statusColors[$device->repair_status] ?? 'bg-gray-100 text-gray-800' }}">
                         {{ ucfirst(str_replace('_', ' ', $device->repair_status)) }}
@@ -86,6 +152,36 @@
                 <dd class="text-neutral-900 dark:text-neutral-100">{{ $device->created_at->format('Y-m-d H:i') }}</dd>
             </div>
         </dl>
+    </div>
+    <div class="bg-neutral-50 dark:bg-neutral-800 rounded-xl shadow p-6 mb-6">
+        <h2 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-neutral-100">Payments</h2>
+        <dl class="divide-y divide-neutral-100 dark:divide-neutral-800">
+            <div class="flex items-center justify-between py-3">
+                <dt class="text-sm text-neutral-500 dark:text-neutral-400">Total to pay</dt>
+                <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format((float) $device->amount, 2) }} ETB</dd>
+            </div>
+            <div class="flex items-center justify-between py-3">
+                <dt class="text-sm text-neutral-500 dark:text-neutral-400">Paid so far</dt>
+                <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format((float) $paidTotal, 2) }} ETB</dd>
+            </div>
+            <div class="flex items-center justify-between py-3">
+                <dt class="text-sm text-neutral-500 dark:text-neutral-400">Remaining</dt>
+                <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($remaining, 2) }} ETB</dd>
+            </div>
+        </dl>
+        @if($device->transaction->count())
+            <ul class="mt-2 space-y-3">
+                @foreach($device->transaction as $transaction)
+                    <li class="flex items-center justify-between border-l-4 border-neutral-300 pl-4 dark:border-neutral-700">
+                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ ucfirst($transaction->type) }}</span>
+                        <span class="text-sm tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format((float) $transaction->amount, 2) }} ETB</span>
+                        <span class="text-xs text-neutral-500">{{ $transaction->created_at->format('Y-m-d H:i') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="mt-2 text-sm text-neutral-500">No payments recorded yet.</p>
+        @endif
     </div>
     <div class="bg-neutral-50 dark:bg-neutral-800 rounded-xl shadow p-6">
         <h2 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-neutral-100">Progress Logs</h2>
@@ -110,22 +206,34 @@
             <p class="text-neutral-500">No progress logs yet.</p>
         @endif
     </div>
-    <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-        <a href="{{ route('device.print', $device) }}" target="_blank"
-            class="inline-flex w-full items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-lg shadow hover:bg-neutral-700 font-semibold transition sm:w-auto"><flux:icon.printer class="size-5" />Print Order</a>
-        @can('update', $device)
-        <a href="{{ route('device.edit', $device) }}"
-            class="inline-flex w-full items-center justify-center gap-2 px-4 py-2 bg-neutral-200 text-neutral-900 hover:bg-neutral-300 rounded-lg shadow font-semibold transition sm:w-auto dark:bg-neutral-700 dark:text-white dark:hover:bg-neutral-600"><flux:icon.pencil-square class="size-5" />Edit</a>
-        @endcan
-        @can('delete', $device)
-        <form method="POST" action="{{ route('device.destroy', $device) }}" class="w-full sm:w-auto"
-            onsubmit="return confirm('Are you sure you want to delete this device?');">
-            @csrf
-            @method('DELETE')
-            <button type="submit"
-                class="inline-flex w-full items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-lg shadow hover:bg-neutral-700 font-semibold transition cursor-pointer sm:w-auto dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"><flux:icon.trash class="size-5" />Delete</button>
-        </form>
-        @endcan
+
+    {{-- Delete confirmation, same modal style as the devices list. --}}
+    @can('delete', $device)
+    <div x-show="showDelete" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="display: none; z-index: 99999;" @keydown.escape.window="showDelete = false">
+        <div class="absolute inset-0 bg-black/50" @click="showDelete = false"></div>
+        <div class="relative w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-neutral-900" style="z-index: 1;">
+            <div class="flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400">
+                    <flux:icon.trash class="size-5" />
+                </span>
+                <div class="min-w-0">
+                    <h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100">Delete order?</h2>
+                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-300">Order <span class="font-bold text-neutral-900 dark:text-neutral-100">{{ $device->order_number }}</span> will be deleted. This cannot be undone.</p>
+                </div>
+            </div>
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" @click="showDelete = false"
+                    class="w-full rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 focus:outline-none sm:w-auto dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">Cancel</button>
+                <form method="POST" action="{{ route('device.destroy', $device) }}" class="w-full sm:w-auto">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                        class="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none sm:w-auto">Delete</button>
+                </form>
+            </div>
+        </div>
     </div>
+    @endcan
 </div>
 @endcomponent

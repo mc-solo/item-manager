@@ -4,6 +4,9 @@
             <path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L13 10.414V15a1 1 0 01-.293.707l-2 2A1 1 0 019 17v-6.586L4.293 6.707A1 1 0 014 6V3z" clip-rule="evenodd" />
         </svg>
         Filters
+        <span x-show="status || deviceType || dateRange || amountMin !== '' || amountMax !== ''"
+            class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-900 px-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900"
+            x-text="(status ? 1 : 0) + (deviceType ? 1 : 0) + (dateRange ? 1 : 0) + (amountMin !== '' ? 1 : 0) + (amountMax !== '' ? 1 : 0)"></span>
         <svg class="-mr-1 ml-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
         </svg>

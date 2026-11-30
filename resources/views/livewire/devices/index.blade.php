@@ -596,10 +596,10 @@
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
             @if($canCreate ?? true)
-            <button type="button" @click="openCreateModal()" title="Add Order" aria-label="Add Order"
-                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-transparent bg-neutral-900 text-white shadow-sm hover:bg-neutral-700 focus:outline-none transition dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
+            <button type="button" @click="openCreateModal()" aria-label="Add Order"
+                class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-neutral-900 px-4 text-sm font-semibold text-white shadow-sm hover:bg-neutral-700 focus:outline-none transition dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
                 <flux:icon.plus class="size-5" />
-                <span class="sr-only">Add Order</span>
+                Add order
             </button>
             @endif
             @can('export', \App\Models\Device::class)
@@ -830,5 +830,16 @@
             </div>
         </div>
     </div>
+
+    {{-- Sticky add button on phones, where the header button is a long scroll away. --}}
+    @if($canCreate ?? true)
+    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 p-3 backdrop-blur sm:hidden dark:border-neutral-700 dark:bg-neutral-900/95">
+        <button type="button" @click="openCreateModal()"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 text-base font-semibold text-white shadow-sm transition hover:bg-neutral-700 focus:outline-none dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
+            <flux:icon.plus class="size-5" />
+            Add order
+        </button>
+    </div>
+    @endif
 </div>
 @endcomponent

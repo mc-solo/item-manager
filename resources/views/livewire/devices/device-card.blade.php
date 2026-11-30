@@ -16,8 +16,8 @@
             {{ ucfirst(str_replace('_', ' ', $device->repair_status)) }}
         </span>
     </div>
-    <div class="text-sm text-neutral-700 dark:text-neutral-200">{{ $device->client_name }} <span
-            class="text-xs text-neutral-500">({{ $device->client_number }})</span></div>
+    <div class="text-sm text-neutral-700 dark:text-neutral-200">{{ $device->client_name }} <a href="tel:{{ $device->client_number }}"
+            class="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white">({{ $device->client_number }})</a></div>
     <div class="text-xs text-neutral-500">{{ ucfirst($device->device_type) }} - {{ $device->device_model }}</div>
     <div class="text-xs text-neutral-500 break-words">Serial: {{ $device->serial_number ?? '-' }} | IMEI: {{ $device->imei ?? '-' }}
     </div>
