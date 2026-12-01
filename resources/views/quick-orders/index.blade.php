@@ -31,6 +31,26 @@
                         class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
                 </div>
             </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="completed_by_id" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Completed by</label>
+                    <select name="completed_by_id" id="completed_by_id" required
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                        @foreach ($users as $listUser)
+                            <option value="{{ $listUser->id }}" @selected((int) old('completed_by_id', auth()->id()) === $listUser->id)>{{ $listUser->id === auth()->id() ? 'Me (' . $listUser->name . ')' : $listUser->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="payment_method" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Paid with</label>
+                    <select name="payment_method" id="payment_method" required
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                        @foreach (\App\Models\QuickOrder::PAYMENT_METHODS as $method)
+                            <option value="{{ $method }}" @selected(old('payment_method', 'Cash') === $method)>{{ $method }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
             <div>
                 <span class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Amount paid (ETB)</span>
                 <div class="flex flex-wrap gap-2" data-amount-buttons>
@@ -95,15 +115,27 @@
                         <th class="px-4 py-3 font-medium">By</th>
                         <th class="px-4 py-3 font-medium">When</th>
                         <th class="px-4 py-3 text-right font-medium">Amount</th>
+                        @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
+                            <th class="px-4 py-3 text-right font-medium"><span class="sr-only">Delete</span></th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($quickOrders as $quickOrder)
                         <tr class="border-b border-neutral-100 last:border-0 dark:border-neutral-800">
-                            <td class="px-4 py-3 font-medium text-neutral-900 dark:text-neutral-100"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</td>
-                            <td class="px-4 py-3 text-neutral-500">{{ $quickOrder->user->name ?? 'Unknown' }}</td>
+                            <td class="px-4 py-3 font-medium text-neutral-900 dark:text-neutral-100"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}<span class="ml-2 inline-flex items-center rounded-lg border border-neutral-300 px-2 py-0.5 text-xs font-semibold text-neutral-500 dark:border-neutral-700">{{ $quickOrder->payment_method }}</span></td>
+                            <td class="px-4 py-3 text-neutral-500">{{ $quickOrder->completedByName() }}</td>
                             <td class="px-4 py-3 whitespace-nowrap text-neutral-500">{{ $quickOrder->created_at->format('d M Y, h:i A') }}</td>
                             <td class="px-4 py-3 text-right font-medium tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format($quickOrder->amount, 2) }} ETB</td>
+                            @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
+                                <td class="px-4 py-3 text-right">
+                                    <form method="POST" action="{{ route('quick-orders.destroy', $quickOrder) }}" onsubmit="return confirm('Delete this quick order?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Delete</button>
+                                    </form>
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -118,7 +150,14 @@
                         <p class="font-medium text-neutral-900 dark:text-neutral-100"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</p>
                         <p class="shrink-0 font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format($quickOrder->amount, 2) }} ETB</p>
                     </div>
-                    <p class="mt-1 text-sm text-neutral-500">{{ $quickOrder->user->name ?? 'Unknown' }} &middot; {{ $quickOrder->created_at->format('d M Y, h:i A') }}</p>
+                    <p class="mt-1 text-sm text-neutral-500">{{ $quickOrder->completedByName() }} &middot; {{ $quickOrder->payment_method }} &middot; {{ $quickOrder->created_at->format('d M Y, h:i A') }}</p>
+                    @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
+                        <form method="POST" action="{{ route('quick-orders.destroy', $quickOrder) }}" class="mt-3" onsubmit="return confirm('Delete this quick order?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Delete</button>
+                        </form>
+                    @endif
                 </div>
             @endforeach
         </div>

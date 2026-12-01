@@ -88,7 +88,7 @@ class DashboardController extends Controller
             'needsAttention' => (clone $devices)->whereIn('repair_status', ['pending', 'in_progress'])->oldest('created_at')->limit(5)->get(),
         ];
 
-        $data['quickOrdersToday'] = (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
+        $data['quickOrdersToday'] = (clone $quickOrdersScope)->with(['user', 'completedBy'])->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
         $data['quickOrdersTodayTotal'] = $quickOrdersTodayTotal;
         $data['quickOrdersThisMonthTotal'] = $quickOrdersThisMonthTotal;
 

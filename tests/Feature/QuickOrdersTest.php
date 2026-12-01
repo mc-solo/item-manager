@@ -19,42 +19,89 @@ test('every role can open the quick orders tab', function () {
             ->assertSee('Task type')
             ->assertSee('USB cable work')
             ->assertDontSee('File transfer')
+            ->assertSee('Completed by')
+            ->assertSee('Me (' . $user->name . ')')
+            ->assertSee('Paid with')
+            ->assertSee('Telebirr')
             ->assertSee('Custom amount');
     }
 });
 
+test('a user without the view quick orders toggle cannot open the tab', function () {
+    $user = User::factory()->create([
+        'role' => 'hardware_technician',
+        'permissions' => ['view_quick_orders' => false],
+    ]);
+
+    $this->actingAs($user)->get('/quick-orders')->assertForbidden();
+    $this->actingAs($user)->get('/dashboard')->assertOk()
+        ->assertDontSee('Quick orders today');
+});
+
 test('a quick order can be registered and shows in the list with today total', function () {
     $user = User::factory()->create(['role' => 'reception']);
+    $tech = User::factory()->create(['role' => 'hardware_technician', 'name' => 'Miki']);
 
     $this->actingAs($user)->post('/quick-orders', [
         'description' => 'Copied music to USB',
         'task_type' => 'USB',
+        'payment_method' => 'Telebirr',
+        'completed_by_id' => $tech->id,
         'amount' => '200',
     ])->assertRedirect(route('quick-orders.index'));
 
     $this->assertDatabaseHas('quick_orders', [
         'description' => 'Copied music to USB',
         'task_type' => 'USB',
+        'payment_method' => 'Telebirr',
         'amount' => 200,
         'user_id' => $user->id,
+        'completed_by_id' => $tech->id,
     ]);
 
     $this->actingAs($user)->get('/quick-orders')->assertOk()
         ->assertSee('Copied music to USB')
         ->assertSee('USB')
+        ->assertSee('Telebirr')
+        ->assertSee('Miki')
         ->assertSee('200');
 });
 
-test('quick order registration validates description, task type and amount', function () {
+test('quick order registration validates description, task type, payment method, completed by and amount', function () {
     $user = User::factory()->create(['role' => 'admin']);
 
     $this->actingAs($user)->post('/quick-orders', [
         'description' => '',
         'task_type' => 'Not a real type',
+        'payment_method' => 'Card',
+        'completed_by_id' => 99999,
         'amount' => '-5',
-    ])->assertSessionHasErrors(['description', 'task_type', 'amount']);
+    ])->assertSessionHasErrors(['description', 'task_type', 'payment_method', 'completed_by_id', 'amount']);
 
     $this->assertDatabaseCount('quick_orders', 0);
+});
+
+test('only an admin can delete a quick order', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $tech = User::factory()->create(['role' => 'hardware_technician']);
+    $quickOrder = QuickOrder::create([
+        'description' => 'USB cable work',
+        'task_type' => 'USB',
+        'payment_method' => 'Cash',
+        'amount' => 200,
+        'user_id' => $tech->id,
+        'completed_by_id' => $tech->id,
+    ]);
+
+    $this->actingAs($tech)->delete("/quick-orders/{$quickOrder->id}")->assertForbidden();
+    $this->assertDatabaseHas('quick_orders', ['id' => $quickOrder->id]);
+
+    $this->actingAs($tech)->get('/quick-orders')->assertOk()
+        ->assertDontSee('Delete');
+
+    $this->actingAs($admin)->delete("/quick-orders/{$quickOrder->id}")
+        ->assertRedirect(route('quick-orders.index'));
+    $this->assertDatabaseMissing('quick_orders', ['id' => $quickOrder->id]);
 });
 
 test('the sidebar shows Quick orders to a technician', function () {

@@ -61,6 +61,9 @@ login and named `flutter-app`.
 | POST | `/api/v1/devices/{device}/assign` | Yes | Assign an order to a technician |
 | POST | `/api/v1/devices/{device}/complete` | Yes | Mark an order completed |
 | DELETE | `/api/v1/devices/{device}` | Yes | Delete an order (`delete_orders` only) |
+| GET | `/api/v1/quick-orders` | Yes | List quick orders, newest first (`view_quick_orders` only) |
+| POST | `/api/v1/quick-orders` | Yes | Register a quick order (`create_quick_orders` only) |
+| DELETE | `/api/v1/quick-orders/{quickOrder}` | Yes | Delete a quick order (`delete_quick_orders` only, admin by default) |
 
 ### Login
 
@@ -75,7 +78,7 @@ Response `200`:
 
 ```json
 {
-  "user": {"id": 1, "name": "Miki", "username": "miki", "email": "miki@example.com", "role": "admin", "permissions": {"view_orders": true, "view_all_orders": true, "create_orders": true, "edit_orders": true, "assign_orders": true, "complete_orders": true, "delete_orders": true, "export_orders": true, "bulk_update_orders": true, "bulk_delete_orders": true, "manage_users": true, "manage_permissions": true}, "has_custom_permissions": false},
+  "user": {"id": 1, "name": "Miki", "username": "miki", "email": "miki@example.com", "role": "admin", "permissions": {"view_orders": true, "view_all_orders": true, "create_orders": true, "edit_orders": true, "assign_orders": true, "complete_orders": true, "delete_orders": true, "export_orders": true, "bulk_update_orders": true, "bulk_delete_orders": true, "view_quick_orders": true, "create_quick_orders": true, "delete_quick_orders": true, "manage_users": true, "manage_permissions": true}, "has_custom_permissions": false},
   "token": "1|AbCdEfGh..."
 }
 ```
@@ -213,6 +216,47 @@ Authorization: Bearer <token>
 
 Response `200 {"message": "Device deleted successfully."}`. Admin only.
 
+### Quick orders
+
+```
+GET /api/v1/quick-orders
+Authorization: <redacted>
+```
+
+Response `200`, newest first, paginated like the devices list. Each item:
+
+```json
+{
+  "id": 3,
+  "description": "USB cable work",
+  "task_type": "USB",
+  "payment_method": "Telebirr",
+  "amount": 200,
+  "recorded_by": "Mesi",
+  "recorded_by_id": 4,
+  "completed_by": "Miki",
+  "completed_by_id": 2,
+  "created_at": "2026-12-01T08:15:00.000000Z"
+}
+```
+
+```
+POST /api/v1/quick-orders
+Authorization: <redacted>
+Content-Type: application/json
+
+{"description": "USB cable work", "task_type": "USB", "payment_method": "Telebirr", "completed_by_id": 2, "amount": 200}
+```
+
+Response `201` with the created quick order. `task_type` is one of `USB`, `Flashing`, `Software install`, `Other`. `payment_method` is one of `Cash`, `Telebirr`, `CBE`. `completed_by_id` is the user who did the job, pick `Me` in the web form to use your own id.
+
+```
+DELETE /api/v1/quick-orders/3
+Authorization: <redacted>
+```
+
+Response `200 {"message": "Quick order deleted."}`. Admin only by default, see the permission toggles.
+
 ### Dashboard
 
 ```
@@ -232,6 +276,11 @@ Response `200`:
   "deliveredCount": 5,
   "cancelledCount": 2,
   "totalCompletedAmount": 15000,
+  "quickOrdersTotal": 2400,
+  "quickOrdersCount": 12,
+  "quickOrdersTodayTotal": 600,
+  "quickOrdersThisMonthTotal": 2400,
+  "quickOrdersToday": [{"id": 3, "description": "USB cable work", "task_type": "USB", "payment_method": "Telebirr", "amount": 200, "recorded_by": "Mesi", "completed_by": "Miki", "created_at": "2026-12-01T08:15:00.000000Z"}],
   "totalAmount": 42000,
   "todayReceived": 3,
   "todayCompleted": 1,
@@ -255,8 +304,10 @@ Response `200`:
 }
 ```
 
-Every number comes from the devices and transactions tables, nothing is
-hardcoded. A technician only sees their own assigned orders in these
+Every number comes from the devices, transactions and quick_orders tables,
+nothing is hardcoded. Quick orders count towards the shop totals too, and a
+quick order counts as completed work on the day it was done. A technician
+only sees their own assigned orders and their own quick orders in these
 numbers. The user counts (`totalUsers`, `adminCount`, ...) are admin only.
 
 ### Technicians

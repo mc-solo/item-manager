@@ -128,10 +128,12 @@
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments total</dt>
                             <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($transactionTotal, 0) }} ETB</dd>
                         </div>
+                        @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_VIEW_QUICK_ORDERS))
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Quick orders</dt>
                             <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrdersTodayTotal, 0) }} ETB</dd>
                         </div>
+                        @endif
                     </dl>
                     <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Received this week: {{ $receivedThisWeek }}</p>
                 </div>
@@ -152,6 +154,7 @@
             </div>
             @endcan
 
+            @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_VIEW_QUICK_ORDERS))
             <!-- Quick orders today, with who took each payment -->
             <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
                 <div class="mb-4 flex items-center justify-between gap-4">
@@ -164,8 +167,8 @@
                 @forelse ($quickOrdersToday as $quickOrder)
                     <div class="flex items-center justify-between gap-3 border-b border-neutral-100 py-3 last:border-0 dark:border-neutral-800/60">
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-medium text-neutral-900 dark:text-white"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}</p>
-                            <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $quickOrder->user->name ?? 'Unknown' }} &middot; {{ $quickOrder->created_at->format('h:i A') }}</p>
+                            <p class="truncate text-sm font-medium text-neutral-900 dark:text-white"><span class="mr-2 inline-flex items-center rounded-lg bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ $quickOrder->task_type }}</span>{{ $quickOrder->description }}<span class="ml-2 inline-flex items-center rounded-lg border border-neutral-300 px-2 py-0.5 text-xs font-semibold text-neutral-500 dark:border-neutral-700">{{ $quickOrder->payment_method }}</span></p>
+                            <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $quickOrder->completedByName() }} &middot; {{ $quickOrder->created_at->format('h:i A') }}</p>
                         </div>
                         <p class="shrink-0 text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrder->amount, 2) }} ETB</p>
                     </div>
@@ -173,6 +176,7 @@
                     <p class="py-2 text-sm text-neutral-500 dark:text-neutral-400">No quick orders today yet.</p>
                 @endforelse
             </div>
+            @endif
 
             <!-- Tier 3: recent orders table -->
             <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">

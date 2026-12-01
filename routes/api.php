@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\QuickOrderController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,5 +29,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/devices/{device}/assign', [DeviceController::class, 'assign']);
         Route::post('/devices/{device}/complete', [DeviceController::class, 'complete']);
         Route::delete('/devices/{device}', [DeviceController::class, 'destroy']);
+        Route::get('/quick-orders', [QuickOrderController::class, 'index']);
+        Route::post('/quick-orders', [QuickOrderController::class, 'store']);
+        Route::delete('/quick-orders/{quickOrder}', [QuickOrderController::class, 'destroy']);
     });
 });

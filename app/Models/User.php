@@ -52,6 +52,12 @@ class User extends Authenticatable
 
     public const PERMISSION_BULK_DELETE_ORDERS = 'bulk_delete_orders';
 
+    public const PERMISSION_VIEW_QUICK_ORDERS = 'view_quick_orders';
+
+    public const PERMISSION_CREATE_QUICK_ORDERS = 'create_quick_orders';
+
+    public const PERMISSION_DELETE_QUICK_ORDERS = 'delete_quick_orders';
+
     public const PERMISSION_MANAGE_USERS = 'manage_users';
 
     public const PERMISSION_MANAGE_PERMISSIONS = 'manage_permissions';
@@ -67,6 +73,9 @@ class User extends Authenticatable
         self::PERMISSION_EXPORT_ORDERS,
         self::PERMISSION_BULK_UPDATE_ORDERS,
         self::PERMISSION_BULK_DELETE_ORDERS,
+        self::PERMISSION_VIEW_QUICK_ORDERS,
+        self::PERMISSION_CREATE_QUICK_ORDERS,
+        self::PERMISSION_DELETE_QUICK_ORDERS,
         self::PERMISSION_MANAGE_USERS,
         self::PERMISSION_MANAGE_PERMISSIONS,
     ];
@@ -82,6 +91,9 @@ class User extends Authenticatable
         self::PERMISSION_EXPORT_ORDERS => 'Export orders (CSV)',
         self::PERMISSION_BULK_UPDATE_ORDERS => 'Bulk update orders',
         self::PERMISSION_BULK_DELETE_ORDERS => 'Bulk delete orders',
+        self::PERMISSION_VIEW_QUICK_ORDERS => 'View quick orders',
+        self::PERMISSION_CREATE_QUICK_ORDERS => 'Register quick orders',
+        self::PERMISSION_DELETE_QUICK_ORDERS => 'Delete quick orders',
         self::PERMISSION_MANAGE_USERS => 'Manage users',
         self::PERMISSION_MANAGE_PERMISSIONS => 'Manage permissions',
     ];
@@ -97,6 +109,9 @@ class User extends Authenticatable
         self::PERMISSION_EXPORT_ORDERS => 'Can export the orders list as CSV.',
         self::PERMISSION_BULK_UPDATE_ORDERS => 'Can change the status of many orders at once.',
         self::PERMISSION_BULK_DELETE_ORDERS => 'Can delete many orders at once.',
+        self::PERMISSION_VIEW_QUICK_ORDERS => 'Can open the Quick orders tab and see quick orders.',
+        self::PERMISSION_CREATE_QUICK_ORDERS => 'Can register a quick order.',
+        self::PERMISSION_DELETE_QUICK_ORDERS => 'Can delete quick orders.',
         self::PERMISSION_MANAGE_USERS => 'Can open Manage Users and create users, change roles, reset passwords and delete users.',
         self::PERMISSION_MANAGE_PERMISSIONS => 'Can change these permission toggles.',
     ];
@@ -114,6 +129,11 @@ class User extends Authenticatable
             self::PERMISSION_EXPORT_ORDERS,
             self::PERMISSION_BULK_UPDATE_ORDERS,
             self::PERMISSION_BULK_DELETE_ORDERS,
+        ],
+        'Quick orders' => [
+            self::PERMISSION_VIEW_QUICK_ORDERS,
+            self::PERMISSION_CREATE_QUICK_ORDERS,
+            self::PERMISSION_DELETE_QUICK_ORDERS,
         ],
         'Users' => [
             self::PERMISSION_MANAGE_USERS,
@@ -143,6 +163,9 @@ class User extends Authenticatable
             self::PERMISSION_EXPORT_ORDERS => false,
             self::PERMISSION_BULK_UPDATE_ORDERS => true,
             self::PERMISSION_BULK_DELETE_ORDERS => false,
+            self::PERMISSION_VIEW_QUICK_ORDERS => true,
+            self::PERMISSION_CREATE_QUICK_ORDERS => true,
+            self::PERMISSION_DELETE_QUICK_ORDERS => false,
             self::PERMISSION_MANAGE_USERS => false,
             self::PERMISSION_MANAGE_PERMISSIONS => false,
         ];
@@ -158,6 +181,9 @@ class User extends Authenticatable
             self::PERMISSION_EXPORT_ORDERS => false,
             self::PERMISSION_BULK_UPDATE_ORDERS => false,
             self::PERMISSION_BULK_DELETE_ORDERS => false,
+            self::PERMISSION_VIEW_QUICK_ORDERS => true,
+            self::PERMISSION_CREATE_QUICK_ORDERS => true,
+            self::PERMISSION_DELETE_QUICK_ORDERS => false,
             self::PERMISSION_MANAGE_USERS => false,
             self::PERMISSION_MANAGE_PERMISSIONS => false,
         ];

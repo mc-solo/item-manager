@@ -74,13 +74,15 @@ class DashboardController extends Controller
             'quickOrdersCount' => $quickOrdersCount,
             'quickOrdersTodayTotal' => (float) $quickOrdersTodayTotal,
             'quickOrdersThisMonthTotal' => (float) $quickOrdersThisMonthTotal,
-            'quickOrdersToday' => (clone $quickOrdersScope)->with('user')->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get()
+            'quickOrdersToday' => (clone $quickOrdersScope)->with(['user', 'completedBy'])->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get()
                 ->map(fn (QuickOrder $quickOrder) => [
                     'id' => $quickOrder->id,
                     'description' => $quickOrder->description,
                     'task_type' => $quickOrder->task_type,
+                    'payment_method' => $quickOrder->payment_method,
                     'amount' => (float) $quickOrder->amount,
                     'recorded_by' => $quickOrder->user->name ?? null,
+                    'completed_by' => $quickOrder->completedByName(),
                     'created_at' => $quickOrder->created_at->toISOString(),
                 ])
                 ->values()

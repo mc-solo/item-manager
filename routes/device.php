@@ -30,5 +30,6 @@ Route::middleware(['auth'])->group(function () {
     // quick orders: small on-the-spot jobs, no full order needed
     Route::get('quick-orders', [QuickOrderController::class, 'index'])->name('quick-orders.index');
     Route::post('quick-orders', [QuickOrderController::class, 'store'])->name('quick-orders.store');
+    Route::delete('quick-orders/{quickOrder}', [QuickOrderController::class, 'destroy'])->name('quick-orders.destroy');
 
 });

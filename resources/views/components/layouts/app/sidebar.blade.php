@@ -27,8 +27,10 @@
                 <flux:navlist.group :heading="__('Orders')" class="grid">
                     <flux:navlist.item icon="device-phone-mobile" :href="route('devices.index')"
                         :current="request()->routeIs('devices.*', 'device.*')" wire:navigate>{{ __('Orders') }}</flux:navlist.item>
+                    @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_VIEW_QUICK_ORDERS))
                     <flux:navlist.item icon="bolt" :href="route('quick-orders.index')"
                         :current="request()->routeIs('quick-orders.*')" wire:navigate>{{ __('Quick orders') }}</flux:navlist.item>
+                    @endif
                 </flux:navlist.group>
             </flux:navlist.group>
         </flux:navlist>
