@@ -99,6 +99,11 @@ test('only an admin can delete a quick order', function () {
     $this->actingAs($tech)->get('/quick-orders')->assertOk()
         ->assertDontSee('Delete');
 
+    $this->actingAs($admin)->get('/quick-orders')->assertOk()
+        ->assertSee('Delete quick order?')
+        ->assertSee('Delete quick order', false)
+        ->assertDontSee('confirm(');
+
     $this->actingAs($admin)->delete("/quick-orders/{$quickOrder->id}")
         ->assertRedirect(route('quick-orders.index'));
     $this->assertDatabaseMissing('quick_orders', ['id' => $quickOrder->id]);

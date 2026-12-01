@@ -1,7 +1,7 @@
 @component('components.layouts.app')
 @section('title', __('Quick Orders'))
 
-<div class="mx-auto max-w-4xl p-4 sm:p-6">
+<div class="mx-auto max-w-4xl p-4 sm:p-6" x-data="{ deleteId: null, deleteLabel: '' }">
     <h1 class="mb-2 text-2xl font-bold text-neutral-900 dark:text-neutral-100">Quick orders</h1>
     <p class="mb-6 text-sm text-neutral-500">For small jobs done on the spot, like a USB copy or a quick file transfer. No order number, no repair status, just register what was done and what was paid.</p>
 
@@ -129,11 +129,10 @@
                             <td class="px-4 py-3 text-right font-medium tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format($quickOrder->amount, 2) }} ETB</td>
                             @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
                                 <td class="px-4 py-3 text-right">
-                                    <form method="POST" action="{{ route('quick-orders.destroy', $quickOrder) }}" onsubmit="return confirm('Delete this quick order?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Delete</button>
-                                    </form>
+                                    <button type="button" @click="deleteId = {{ $quickOrder->id }}; deleteLabel = $event.currentTarget.dataset.label" data-label="{{ $quickOrder->description }}" title="Delete quick order" aria-label="Delete quick order" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
+                                        <flux:icon.trash class="size-5" />
+                                        <span class="sr-only">Delete quick order</span>
+                                    </button>
                                 </td>
                             @endif
                         </tr>
@@ -152,11 +151,10 @@
                     </div>
                     <p class="mt-1 text-sm text-neutral-500">{{ $quickOrder->completedByName() }} &middot; {{ $quickOrder->payment_method }} &middot; {{ $quickOrder->created_at->format('d M Y, h:i A') }}</p>
                     @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
-                        <form method="POST" action="{{ route('quick-orders.destroy', $quickOrder) }}" class="mt-3" onsubmit="return confirm('Delete this quick order?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Delete</button>
-                        </form>
+                        <button type="button" @click="deleteId = {{ $quickOrder->id }}; deleteLabel = $event.currentTarget.dataset.label" data-label="{{ $quickOrder->description }}" title="Delete quick order" aria-label="Delete quick order" class="mt-3 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 focus:outline-none dark:text-red-400 dark:hover:bg-red-900/30">
+                            <flux:icon.trash class="size-5" />
+                            <span class="sr-only">Delete quick order</span>
+                        </button>
                     @endif
                 </div>
             @endforeach
@@ -165,6 +163,35 @@
         <div class="mt-4">
             {{ $quickOrders->links() }}
         </div>
+    @endif
+
+    {{-- Delete confirmation, same modal style as the order detail page. --}}
+    @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_DELETE_QUICK_ORDERS))
+    <div x-show="deleteId !== null" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="display: none; z-index: 99999;" @keydown.escape.window="deleteId = null">
+        <div class="absolute inset-0 bg-black/50" @click="deleteId = null"></div>
+        <div class="relative w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-neutral-900" style="z-index: 1;">
+            <div class="flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400">
+                    <flux:icon.trash class="size-5" />
+                </span>
+                <div class="min-w-0">
+                    <h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100">Delete quick order?</h2>
+                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-300"><span class="font-bold text-neutral-900 dark:text-neutral-100" x-text="deleteLabel"></span> will be deleted. This cannot be undone.</p>
+                </div>
+            </div>
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" @click="deleteId = null"
+                    class="w-full rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 focus:outline-none sm:w-auto dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">Cancel</button>
+                <form method="POST" :action="'/quick-orders/' + deleteId" class="w-full sm:w-auto">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                        class="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none sm:w-auto">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
     @endif
 </div>
 @endcomponent
