@@ -164,6 +164,55 @@ test('admin can reset a user permissions to the role defaults', function () {
         ->and($tech->fresh()->hasPermission('export_orders'))->toBeFalse();
 });
 
+test('saving toggles the way a browser submits them turns the permission on for the user', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $reception = User::factory()->create(['role' => 'reception']);
+
+    expect($reception->hasPermission('export_orders'))->toBeFalse();
+
+    // The pairs exactly as the browser serializes the fixed form, in
+    // document order: hidden 0 first, then the checkbox 1 when the
+    // toggle is on. Sent on the query string so PHP parses the pairs
+    // in that order, the same way it parses a form body.
+    $query = collect(User::PERMISSIONS)->map(function (string $permission) use ($reception) {
+        $on = $permission === 'export_orders' ? true : ($reception->effectivePermissions()[$permission] ?? false);
+        $pair = 'permissions[' . $permission . ']=0';
+        if ($on) {
+            $pair .= '&permissions[' . $permission . ']=1';
+        }
+
+        return $pair;
+    })->implode('&');
+
+    $this->actingAs($admin)->call('PUT', "/admin/users/{$reception->id}/permissions?{$query}")->assertRedirect();
+
+    expect($reception->fresh()->hasPermission('export_orders'))->toBeTrue();
+
+    // And the user can actually use it when logged in.
+    $this->actingAs($reception->fresh())->get('/devices/export')->assertOk();
+});
+
+test('the old field order would leave the permission off', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $reception = User::factory()->create(['role' => 'reception']);
+
+    // Old markup order: checkbox 1 first, hidden 0 after.
+    $query = collect(User::PERMISSIONS)->map(function (string $permission) use ($reception) {
+        $on = $permission === 'export_orders' ? true : ($reception->effectivePermissions()[$permission] ?? false);
+        $pair = '';
+        if ($on) {
+            $pair .= 'permissions[' . $permission . ']=1&';
+        }
+        $pair .= 'permissions[' . $permission . ']=0';
+
+        return $pair;
+    })->implode('&');
+
+    $this->actingAs($admin)->call('PUT', "/admin/users/{$reception->id}/permissions?{$query}")->assertRedirect();
+
+    expect($reception->fresh()->hasPermission('export_orders'))->toBeFalse();
+});
+
 test('permission toggle hidden input comes before the checkbox so turning it on saves as on', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     User::factory()->create(['role' => 'hardware_technician']);
