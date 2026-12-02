@@ -101,7 +101,7 @@
                         <td class="hidden px-4 py-3 whitespace-nowrap lg:table-cell">{{ $user->username ?? '-' }}</td>
                         <td class="hidden px-4 py-3 md:table-cell">{{ $user->email }}</td>
                         <td class="px-4 py-3">
-                            <form method="POST" action="{{ route('admin.users.role', $user) }}" class="flex items-center gap-2">
+                            <form method="POST" action="{{ route('admin.users.role', $user) }}" class="flex items-center gap-2" @if ($user->permissions !== null) onsubmit="return confirm('Saving a new role will reset the custom permissions for this user to the new role defaults. Continue?');" @endif>
                                 @csrf
                                 @method('PUT')
                                 <select name="role" aria-label="Role for {{ $user->name }}" class="rounded-lg border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-800">
@@ -110,9 +110,9 @@
                                     <option value="software_technician" @selected($user->role === 'software_technician')>Software technician</option>
                                     <option value="reception" @selected($user->role === 'reception')>Reception</option>
                                 </select>
-                                <button type="submit" title="Save role" aria-label="Save role for {{ $user->name }}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-700 hover:bg-neutral-100 focus:outline-none dark:text-neutral-200 dark:hover:bg-neutral-800">
-                                    <flux:icon.check class="size-5" />
-                                    <span class="sr-only">Save role</span>
+                                <button type="submit" aria-label="Save role for {{ $user->name }}" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-neutral-900 px-3 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
+                                    <flux:icon.check class="size-4" />
+                                    Save role
                                 </button>
                             </form>
                         </td>
@@ -154,7 +154,7 @@
             <div class="mb-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100">{{ $user->name }}</h3>
                 <p class="mb-4 text-sm text-neutral-500">{{ $user->username ?? '-' }} &middot; {{ $user->email }}</p>
-                <form method="POST" action="{{ route('admin.users.role', $user) }}" class="mb-4">
+                <form method="POST" action="{{ route('admin.users.role', $user) }}" class="mb-4" @if ($user->permissions !== null) onsubmit="return confirm('Saving a new role will reset the custom permissions for this user to the new role defaults. Continue?');" @endif>
                     @csrf
                     @method('PUT')
                     <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Role</label>
