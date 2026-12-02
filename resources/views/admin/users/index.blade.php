@@ -220,11 +220,11 @@
                                                 <span class="block text-sm font-medium text-neutral-700 dark:text-neutral-200">{{ $permissionLabels[$permission] ?? $permission }}</span>
                                                 <span class="block text-xs text-neutral-500">{{ $permissionDescriptions[$permission] ?? '' }}</span>
                                             </span>
-                                            <input type="checkbox" class="perm-toggle" name="permissions[{{ $permission }}]" value="1" @checked($user->effectivePermissions()[$permission] ?? false) @disabled($user->is(auth()->user()) && in_array($permission, ['manage_users', 'manage_permissions'], true))>
-                                            <span class="perm-switch" aria-hidden="true"><span class="perm-knob"></span></span>
                                             @if (! ($user->is(auth()->user()) && in_array($permission, ['manage_users', 'manage_permissions'], true)))
                                                 <input type="hidden" name="permissions[{{ $permission }}]" value="0">
                                             @endif
+                                            <input type="checkbox" class="perm-toggle" name="permissions[{{ $permission }}]" value="1" @checked($user->effectivePermissions()[$permission] ?? false) @disabled($user->is(auth()->user()) && in_array($permission, ['manage_users', 'manage_permissions'], true))>
+                                            <span class="perm-switch" aria-hidden="true"><span class="perm-knob"></span></span>
                                         </label>
                                     @endforeach
                                 </div>

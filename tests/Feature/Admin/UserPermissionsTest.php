@@ -164,6 +164,20 @@ test('admin can reset a user permissions to the role defaults', function () {
         ->and($tech->fresh()->hasPermission('export_orders'))->toBeFalse();
 });
 
+test('permission toggle hidden input comes before the checkbox so turning it on saves as on', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    User::factory()->create(['role' => 'hardware_technician']);
+
+    $content = $this->actingAs($admin)->get('/admin/users')->assertOk()->getContent();
+
+    $hidden = strpos($content, '<input type="hidden" name="permissions[export_orders]" value="0">');
+    $checkbox = strpos($content, '<input type="checkbox" class="perm-toggle" name="permissions[export_orders]" value="1"');
+
+    expect($hidden)->not->toBeFalse()
+        ->and($checkbox)->not->toBeFalse()
+        ->and($hidden)->toBeLessThan($checkbox);
+});
+
 test('role form warns before saving when the user has custom permissions', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $tech = User::factory()->create(['role' => 'hardware_technician']);
