@@ -164,6 +164,26 @@ test('admin can reset a user permissions to the role defaults', function () {
         ->and($tech->fresh()->hasPermission('export_orders'))->toBeFalse();
 });
 
+test('role form warns before saving when the user has custom permissions', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $tech = User::factory()->create(['role' => 'hardware_technician']);
+
+    $this->actingAs($admin)->put("/admin/users/{$tech->id}/permissions", permissionPayload($tech, ['export_orders' => true]))->assertRedirect();
+
+    $this->actingAs($admin)->get('/admin/users')->assertOk()
+        ->assertSee('reset the custom permissions for this user to the new role defaults')
+        ->assertSee('inline-flex h-8 shrink-0 items-center gap-1.5');
+});
+
+test('role form needs no confirmation when the user is on role defaults', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    User::factory()->create(['role' => 'hardware_technician']);
+
+    $this->actingAs($admin)->get('/admin/users')->assertOk()
+        ->assertDontSee('reset the custom permissions for this user to the new role defaults')
+        ->assertSee('Save role');
+});
+
 test('manage users page shows custom and role default badges, groups and the mobile user card', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $tech = User::factory()->create(['role' => 'hardware_technician', 'name' => 'Miki']);
