@@ -7,6 +7,7 @@ use App\Http\Requests\BulkDeviceRequest;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Http\Requests\UpdateDeviceRequest;
 use App\Models\Device;
+use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -25,14 +26,14 @@ class DeviceController extends Controller
     {
         return [
             'search' => 'nullable|string|max:255',
-            'status' => 'nullable|string|in:' . implode(',', Device::STATUSES),
-            'device_type' => 'nullable|string|in:' . implode(',', Device::DEVICE_TYPES),
-            'date_range' => 'nullable|string|in:' . implode(',', Device::DATE_RANGES),
+            'status' => 'nullable|string|in:'.implode(',', Device::STATUSES),
+            'device_type' => 'nullable|string|in:'.implode(',', Device::DEVICE_TYPES),
+            'date_range' => 'nullable|string|in:'.implode(',', Device::DATE_RANGES),
             'date_from' => 'nullable|date|required_if:date_range,custom',
             'date_to' => 'nullable|date|required_if:date_range,custom|after_or_equal:date_from',
             'amount_min' => 'nullable|numeric|min:0',
             'amount_max' => 'nullable|numeric|min:0|gte:amount_min',
-            'sort_by' => 'nullable|string|in:' . implode(',', self::SORT_COLUMNS),
+            'sort_by' => 'nullable|string|in:'.implode(',', self::SORT_COLUMNS),
             'sort_dir' => 'nullable|string|in:asc,desc',
         ];
     }
@@ -111,7 +112,7 @@ class DeviceController extends Controller
     {
         // generate unique order_number: TPB-XXXXX (5 random digits) and TPB is short for The Phone Boss
         do {
-            $orderNumber = 'TPB-' . str_pad(random_int(0, 99999), 5, '0', STR_PAD_LEFT);
+            $orderNumber = 'TPB-'.str_pad(random_int(0, 99999), 5, '0', STR_PAD_LEFT);
         } while (Device::where('order_number', $orderNumber)->exists());
 
         $validated = $request->validated();
@@ -243,7 +244,7 @@ class DeviceController extends Controller
 
         $device->update(['repair_status' => $validated['repair_status']]);
 
-        return redirect()->back()->with('success', 'Order marked as ' . str_replace('_', ' ', $validated['repair_status']) . '.');
+        return redirect()->back()->with('success', 'Order marked as '.str_replace('_', ' ', $validated['repair_status']).'.');
     }
 
     // record a payment against an order (deposit or cash).
@@ -256,15 +257,20 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999'],
             'type' => ['required', 'string', 'in:deposit,cash'],
+            // How the money was paid: Cash, Telebirr or CBE. Optional
+            // so older callers that only send amount and type still
+            // work; those payments show as Not recorded in the report.
+            'payment_method' => ['nullable', 'string', 'in:'.implode(',', QuickOrder::PAYMENT_METHODS)],
         ]);
 
         Transaction::create([
             'device_id' => $device->id,
             'amount' => $validated['amount'],
             'type' => $validated['type'],
+            'payment_method' => $validated['payment_method'] ?? null,
         ]);
 
-        return redirect()->back()->with('success', 'Payment of ' . number_format((float) $validated['amount'], 2) . ' ETB recorded.');
+        return redirect()->back()->with('success', 'Payment of '.number_format((float) $validated['amount'], 2).' ETB recorded.');
     }
 
     /**
@@ -295,7 +301,7 @@ class DeviceController extends Controller
         } else {
             Gate::authorize('bulkUpdate', Device::class);
             $count = Device::whereIn('id', $ids)->update(['repair_status' => $request->targetStatus()]);
-            $message = "{$count} device(s) marked as " . str_replace('_', ' ', $request->targetStatus()) . '.';
+            $message = "{$count} device(s) marked as ".str_replace('_', ' ', $request->targetStatus()).'.';
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -316,7 +322,7 @@ class DeviceController extends Controller
         $filters = $request->validate($this->filterRules());
         $devices = $this->filteredQuery($filters, $request->user())->get();
 
-        $filename = 'devices-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'devices-'.now()->format('Y-m-d').'.csv';
 
         return response()->streamDownload(function () use ($devices) {
             $out = fopen('php://output', 'w');

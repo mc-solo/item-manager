@@ -179,7 +179,7 @@
             <ul class="mt-2 space-y-3">
                 @foreach($device->transaction as $transaction)
                     <li class="flex items-center justify-between border-l-4 border-neutral-300 pl-4 dark:border-neutral-700">
-                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ ucfirst($transaction->type) }}</span>
+                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ ucfirst($transaction->type) }} &middot; {{ $transaction->payment_method ?? 'Method not recorded' }}</span>
                         <span class="text-sm tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format((float) $transaction->amount, 2) }} ETB</span>
                         <span class="text-xs text-neutral-500">{{ $transaction->created_at->format('Y-m-d H:i') }}</span>
                     </li>
@@ -190,7 +190,7 @@
         @endif
         @can('update', $device)
             @if ($remaining > 0)
-                <form method="POST" action="{{ route('device.payments.store', $device) }}" class="mt-4 grid grid-cols-1 gap-3 border-t border-neutral-200 pt-4 sm:grid-cols-[1fr_140px_auto] sm:items-end dark:border-neutral-700">
+                <form method="POST" action="{{ route('device.payments.store', $device) }}" class="mt-4 grid grid-cols-1 gap-3 border-t border-neutral-200 pt-4 sm:grid-cols-[1fr_140px_140px_auto] sm:items-end dark:border-neutral-700">
                     @csrf
                     <div>
                         <label for="payment_amount" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Record a payment (ETB)</label>
@@ -203,6 +203,15 @@
                             class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
                             <option value="cash">Cash</option>
                             <option value="deposit">Deposit</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="payment_method" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Paid with</label>
+                        <select name="payment_method" id="payment_method" required
+                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                            @foreach (\App\Models\QuickOrder::PAYMENT_METHODS as $method)
+                                <option value="{{ $method }}">{{ $method }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">Record payment</button>

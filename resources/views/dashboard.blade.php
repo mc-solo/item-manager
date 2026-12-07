@@ -63,80 +63,181 @@
                 </div>
             </div>
 
-            <!-- Tier 2: chart + today summary -->
-            <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 lg:col-span-2">
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Completed income</h2>
-                            <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Last 7 days, ETB from completed repairs and quick orders</p>
-                        </div>
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                            <flux:icon.chart-bar class="size-5" />
-                        </span>
+            <!-- Reports: daily payments by method, then the weekly per-person report -->
+            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Daily report</h2>
+                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">{{ $reportDate->format('l, F j, Y') }} &middot; money actually paid that day, split by how it was paid</p>
                     </div>
-                    @if ($weekDays->sum('amount') > 0)
-                    <div class="mt-6 flex h-56 items-end gap-3 border-b border-neutral-200 dark:border-neutral-800">
-                        @foreach ($weekDays as $day)
-                            <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                                @if ($day['amount'] > 0)
-                                    <span class="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">{{ number_format($day['amount'], 0) }}</span>
-                                @else
-                                    <span class="text-xs text-neutral-300 dark:text-neutral-700">0</span>
-                                @endif
-                                <div class="flex w-full max-w-10 flex-1 items-end">
-                                    <div class="w-full rounded-t-md bg-neutral-900 transition-all duration-500 dark:bg-white" style="height: {{ max(2, round($day['amount'] / $weekMax * 100)) }}%"></div>
-                                </div>
-                                <span class="pb-3 text-xs text-neutral-500 dark:text-neutral-400">{{ $day['label'] }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                    @else
-                    <div class="mt-6 flex h-56 flex-col items-center justify-center gap-2 rounded-xl bg-neutral-50 text-center dark:bg-neutral-800/50">
-                        <flux:icon.chart-bar class="size-8 text-neutral-400" />
-                        <p class="text-sm font-medium text-neutral-700 dark:text-neutral-200">No completed income in the last 7 days</p>
-                        <p class="text-sm text-neutral-500 dark:text-neutral-400">Mark an order as completed and it will show up here.</p>
-                    </div>
-                    @endif
+                    <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('dashboard', ['report_date' => $reportDate->copy()->subDay()->format('Y-m-d')]) }}" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 focus:outline-none dark:border-neutral-700 dark:hover:bg-neutral-800" aria-label="Previous day">&larr;</a>
+                        <input type="date" name="report_date" value="{{ $reportDate->format('Y-m-d') }}" max="{{ today()->format('Y-m-d') }}" class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+                        <button type="submit" class="rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 focus:outline-none dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200">Show</button>
+                        @if ($reportDate->format('Y-m-d') !== today()->format('Y-m-d'))
+                            <a href="{{ route('dashboard') }}" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 focus:outline-none dark:border-neutral-700 dark:hover:bg-neutral-800">Today</a>
+                        @endif
+                        @if ($reportDate->format('Y-m-d') < today()->format('Y-m-d'))
+                            <a href="{{ route('dashboard', ['report_date' => $reportDate->copy()->addDay()->format('Y-m-d')]) }}" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 focus:outline-none dark:border-neutral-700 dark:hover:bg-neutral-800" aria-label="Next day">&rarr;</a>
+                        @endif
+                    </form>
                 </div>
-
-                <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Today</h2>
-                        <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                            <flux:icon.calendar-days class="size-5" />
-                        </span>
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+                    <div class="overflow-x-auto lg:col-span-3">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-neutral-200 dark:border-neutral-800">
+                                    <th class="py-3 text-left text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Paid with</th>
+                                    <th class="py-3 text-right text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Payments</th>
+                                    <th class="py-3 text-right text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($dailyPaymentsByMethod as $row)
+                                    <tr class="border-b border-neutral-100 transition-colors last:border-0 hover:bg-neutral-50 dark:border-neutral-800/60 dark:hover:bg-neutral-800/50">
+                                        <td class="py-4 pr-4 font-medium text-neutral-900 dark:text-white">{{ $row['method'] }}</td>
+                                        <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">{{ $row['jobs'] }}</td>
+                                        <td class="py-4 text-right tabular-nums text-neutral-900 dark:text-white">{{ number_format($row['amount'], 0) }} ETB</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t border-neutral-200 dark:border-neutral-800">
+                                    <td class="py-4 pr-4 font-semibold text-neutral-900 dark:text-white">Total paid</td>
+                                    <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">{{ $dailyPaymentsCount }}</td>
+                                    <td class="py-4 text-right font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($dailyPaymentsTotal, 0) }} ETB</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Not recorded means the payment was saved before a method was asked for. Repair payments and quick orders are counted together.</p>
                     </div>
-                    <dl class="mt-4 divide-y divide-neutral-100 dark:divide-neutral-800">
+                    <dl class="divide-y divide-neutral-100 dark:divide-neutral-800 lg:col-span-2">
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Received</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $todayReceived }}</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $dailyReceived }}</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Completed</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $todayCompleted }}</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $dailyCompleted }}</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Completed income</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($todayCompletedAmount, 0) }} ETB</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($dailyCompletedAmount, 0) }} ETB</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments recorded</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $transactionCount }}</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ $dailyPaymentsCount }}</dd>
                         </div>
                         <div class="flex items-center justify-between py-3">
                             <dt class="text-sm text-neutral-500 dark:text-neutral-400">Payments total</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($transactionTotal, 0) }} ETB</dd>
+                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($dailyPaymentsTotal, 0) }} ETB</dd>
                         </div>
-                        @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_VIEW_QUICK_ORDERS))
-                        <div class="flex items-center justify-between py-3">
-                            <dt class="text-sm text-neutral-500 dark:text-neutral-400">Quick orders</dt>
-                            <dd class="text-base font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($quickOrdersTodayTotal, 0) }} ETB</dd>
-                        </div>
-                        @endif
                     </dl>
-                    <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Received this week: {{ $receivedThisWeek }}</p>
                 </div>
+            </div>
+
+            @can('manage-users')
+            @isset($weeklyReport)
+            <!-- Weekly report: who completed what money this week, for commission -->
+            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="mb-4 flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Weekly report</h2>
+                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">{{ $weeklyReportStart->format('D j M') }} &ndash; {{ $weeklyReportEnd->format('D j M Y') }} &middot; completed repairs by assigned technician, plus quick orders by who did them</p>
+                    </div>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                        <flux:icon.banknotes class="size-5" />
+                    </span>
+                </div>
+                @if ($weeklyReport->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-neutral-200 dark:border-neutral-800">
+                                <th class="py-3 text-left text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Person</th>
+                                <th class="py-3 text-right text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Completed repairs</th>
+                                <th class="py-3 text-right text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Quick orders</th>
+                                <th class="py-3 text-right text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($weeklyReport as $row)
+                                <tr class="border-b border-neutral-100 transition-colors last:border-0 hover:bg-neutral-50 dark:border-neutral-800/60 dark:hover:bg-neutral-800/50">
+                                    <td class="py-4 pr-4">
+                                        <p class="font-medium text-neutral-900 dark:text-white">{{ $row['name'] }}</p>
+                                        @if ($row['role'])
+                                            <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $row['role'] }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">
+                                        {{ number_format($row['repair_amount'], 0) }} ETB
+                                        <span class="block text-xs text-neutral-500 dark:text-neutral-400">{{ $row['repair_jobs'] }} {{ $row['repair_jobs'] === 1 ? 'job' : 'jobs' }}</span>
+                                    </td>
+                                    <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">
+                                        {{ number_format($row['quick_amount'], 0) }} ETB
+                                        <span class="block text-xs text-neutral-500 dark:text-neutral-400">{{ $row['quick_jobs'] }} {{ $row['quick_jobs'] === 1 ? 'job' : 'jobs' }}</span>
+                                    </td>
+                                    <td class="py-4 text-right font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($row['total_amount'], 0) }} ETB</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t border-neutral-200 dark:border-neutral-800">
+                                <td class="py-4 pr-4 font-semibold text-neutral-900 dark:text-white">Total this week</td>
+                                <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">
+                                    {{ number_format($weeklyReportTotals['repair_amount'], 0) }} ETB
+                                    <span class="block text-xs font-normal text-neutral-500 dark:text-neutral-400">{{ $weeklyReportTotals['repair_jobs'] }} {{ $weeklyReportTotals['repair_jobs'] === 1 ? 'job' : 'jobs' }}</span>
+                                </td>
+                                <td class="py-4 pr-4 text-right tabular-nums text-neutral-900 dark:text-white">
+                                    {{ number_format($weeklyReportTotals['quick_amount'], 0) }} ETB
+                                    <span class="block text-xs font-normal text-neutral-500 dark:text-neutral-400">{{ $weeklyReportTotals['quick_jobs'] }} {{ $weeklyReportTotals['quick_jobs'] === 1 ? 'job' : 'jobs' }}</span>
+                                </td>
+                                <td class="py-4 text-right font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($weeklyReportTotals['total_amount'], 0) }} ETB</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                @else
+                    <p class="py-2 text-sm text-neutral-500 dark:text-neutral-400">No completed work this week yet.</p>
+                @endif
+            </div>
+            @endisset
+            @endcan
+
+            <!-- Completed income chart, last 7 days -->
+            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Completed income</h2>
+                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Last 7 days, ETB from completed repairs and quick orders</p>
+                    </div>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                        <flux:icon.chart-bar class="size-5" />
+                    </span>
+                </div>
+                @if ($weekDays->sum('amount') > 0)
+                <div class="mt-6 flex h-56 items-end gap-3 border-b border-neutral-200 dark:border-neutral-800">
+                    @foreach ($weekDays as $day)
+                        <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                            @if ($day['amount'] > 0)
+                                <span class="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">{{ number_format($day['amount'], 0) }}</span>
+                            @else
+                                <span class="text-xs text-neutral-300 dark:text-neutral-700">0</span>
+                            @endif
+                            <div class="flex w-full max-w-10 flex-1 items-end">
+                                <div class="w-full rounded-t-md bg-neutral-900 transition-all duration-500 dark:bg-white" style="height: {{ max(2, round($day['amount'] / $weekMax * 100)) }}%"></div>
+                            </div>
+                            <span class="pb-3 text-xs text-neutral-500 dark:text-neutral-400">{{ $day['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                @else
+                <div class="mt-6 flex h-56 flex-col items-center justify-center gap-2 rounded-xl bg-neutral-50 text-center dark:bg-neutral-800/50">
+                    <flux:icon.chart-bar class="size-8 text-neutral-400" />
+                    <p class="text-sm font-medium text-neutral-700 dark:text-neutral-200">No completed income in the last 7 days</p>
+                    <p class="text-sm text-neutral-500 dark:text-neutral-400">Mark an order as completed and it will show up here.</p>
+                </div>
+                @endif
             </div>
 
             @can('manage-users')

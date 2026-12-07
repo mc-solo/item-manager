@@ -10,11 +10,13 @@ class Transaction extends Model
         'device_id',
         'type',
         'amount',
+        'payment_method',
         'created_at',
         'updated_at',
     ];
 
-    public function device() {
+    public function device()
+    {
         return $this->belongsTo(Device::class);
     }
 }

@@ -43,6 +43,7 @@ class DeviceResource extends JsonResource
                 return $this->transaction->map(fn ($transaction) => [
                     'id' => $transaction->id,
                     'type' => $transaction->type,
+                    'payment_method' => $transaction->payment_method,
                     'amount' => $transaction->amount !== null ? (float) $transaction->amount : null,
                     'created_at' => $transaction->created_at?->toDateTimeString(),
                     'updated_at' => $transaction->updated_at?->toDateTimeString(),

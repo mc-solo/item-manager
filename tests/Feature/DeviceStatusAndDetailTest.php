@@ -43,7 +43,7 @@ test('order detail page shows payments, remaining amount and the quick actions',
         ->assertSee('Remaining')
         ->assertSee('600.00')
         ->assertSee('Start repair')
-        ->assertSee('tel:' . $device->client_number)
+        ->assertSee('tel:'.$device->client_number)
         ->assertSee('bg-red-600')
         ->assertDontSee("return confirm('Are you sure");
 });
@@ -82,16 +82,19 @@ test('a payment can be recorded from the order detail page and the dashboard tot
     $this->actingAs($admin)->post("/devices/{$device->id}/payments", [
         'amount' => '1000',
         'type' => 'cash',
+        'payment_method' => 'Telebirr',
     ])->assertRedirect();
 
     $this->assertDatabaseHas('transactions', [
         'device_id' => $device->id,
         'amount' => 1000,
         'type' => 'cash',
+        'payment_method' => 'Telebirr',
     ]);
 
     $this->actingAs($admin)->get("/devices/show/{$device->id}")->assertOk()
         ->assertSee('1,000.00')
+        ->assertSee('Telebirr')
         ->assertSee('Fully paid.');
 
     $this->actingAs($admin)->get('/dashboard')->assertOk()

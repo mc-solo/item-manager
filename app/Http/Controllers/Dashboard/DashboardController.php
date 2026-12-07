@@ -7,6 +7,7 @@ use App\Models\Device;
 use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -46,6 +47,47 @@ class DashboardController extends Controller
         $quickOrdersTodayTotal = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
         $quickOrdersTodayCount = (clone $quickOrdersScope)->whereDate('created_at', today())->count();
 
+        // Daily report: what money was actually paid on one day, split
+        // by how it was paid (Cash, Telebirr, CBE). Repair payments and
+        // quick orders both count, on the day the money came in.
+        // ?report_date= picks the day, default today; a bad date just
+        // falls back to today. A payment with no method recorded shows
+        // as Not recorded, so the total still adds up.
+        $reportDate = today();
+        if (is_string($request->query('report_date')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('report_date'))) {
+            $reportDate = Carbon::createFromFormat('Y-m-d', $request->query('report_date'))->startOfDay();
+        }
+
+        $dailyByMethod = [];
+        foreach ([...QuickOrder::PAYMENT_METHODS, 'Not recorded'] as $method) {
+            $dailyByMethod[$method] = ['method' => $method, 'jobs' => 0, 'amount' => 0.0];
+        }
+        $addDailyPayment = function ($method, $jobs, $amount) use (&$dailyByMethod) {
+            $key = in_array($method, QuickOrder::PAYMENT_METHODS, true) ? $method : 'Not recorded';
+            $dailyByMethod[$key]['jobs'] += (int) $jobs;
+            $dailyByMethod[$key]['amount'] += (float) $amount;
+        };
+        $repairPayments = (clone $transactions)->whereDate('created_at', $reportDate)
+            ->selectRaw('payment_method, count(*) as jobs, sum(amount) as amount')
+            ->groupBy('payment_method')->get();
+        foreach ($repairPayments as $row) {
+            $addDailyPayment($row->payment_method, $row->jobs, $row->amount);
+        }
+        $quickPayments = (clone $quickOrdersScope)->whereDate('created_at', $reportDate)
+            ->selectRaw('payment_method, count(*) as jobs, sum(amount) as amount')
+            ->groupBy('payment_method')->get();
+        foreach ($quickPayments as $row) {
+            $addDailyPayment($row->payment_method, $row->jobs, $row->amount);
+        }
+        $dailyPaymentsByMethod = array_values($dailyByMethod);
+        $dailyPaymentsTotal = array_sum(array_column($dailyByMethod, 'amount'));
+        $dailyPaymentsCount = array_sum(array_column($dailyByMethod, 'jobs'));
+        $dailyReceived = (clone $devices)->whereDate('created_at', $reportDate)->count();
+        $dailyCompleted = (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', $reportDate)->count()
+            + (clone $quickOrdersScope)->whereDate('created_at', $reportDate)->count();
+        $dailyCompletedAmount = (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', $reportDate)->sum('amount')
+            + (clone $quickOrdersScope)->whereDate('created_at', $reportDate)->sum('amount');
+
         // Completed amount per day for the last 7 days, for the chart:
         // completed repairs plus quick orders done that day.
         $weekDays = collect(range(6, 0))->map(function ($daysAgo) use ($devices, $quickOrdersScope) {
@@ -72,15 +114,14 @@ class DashboardController extends Controller
             'quickOrdersTotal' => $quickOrdersTotal,
             'quickOrdersCount' => $quickOrdersCount,
             'totalAmount' => (clone $devices)->sum('amount'),
-            'todayReceived' => (clone $devices)->whereDate('created_at', today())->count(),
-            'todayCompleted' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->count() + $quickOrdersTodayCount,
-            'todayCompletedAmount' => (clone $devices)->where('repair_status', 'completed')->whereDate('updated_at', today())->sum('amount') + $quickOrdersTodayTotal,
-            'receivedThisWeek' => (clone $devices)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
+            'reportDate' => $reportDate,
+            'dailyPaymentsByMethod' => $dailyPaymentsByMethod,
+            'dailyPaymentsTotal' => $dailyPaymentsTotal,
+            'dailyPaymentsCount' => $dailyPaymentsCount,
+            'dailyReceived' => $dailyReceived,
+            'dailyCompleted' => $dailyCompleted,
+            'dailyCompletedAmount' => $dailyCompletedAmount,
             'completedThisMonthAmount' => (clone $devices)->where('repair_status', 'completed')->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount') + $quickOrdersThisMonthTotal,
-            'transactionCount' => (clone $transactions)->count() + $quickOrdersCount,
-            'transactionTotal' => (clone $transactions)->sum('amount') + $quickOrdersTotal,
-            'depositTotal' => (clone $transactions)->where('type', 'deposit')->sum('amount'),
-            'cashTotal' => (clone $transactions)->where('type', 'cash')->sum('amount'),
             'weekDays' => $weekDays,
             'weekMax' => $weekMax,
             'amountByType' => (clone $devices)->selectRaw('device_type, count(*) as total, sum(amount) as amount')->groupBy('device_type')->orderByDesc('amount')->get(),
@@ -91,6 +132,84 @@ class DashboardController extends Controller
         $data['quickOrdersToday'] = (clone $quickOrdersScope)->with(['user', 'completedBy'])->whereDate('created_at', today())->latest('created_at')->latest('id')->limit(10)->get();
         $data['quickOrdersTodayTotal'] = $quickOrdersTodayTotal;
         $data['quickOrdersThisMonthTotal'] = $quickOrdersThisMonthTotal;
+
+        // Weekly report, admin only: who completed what money this week,
+        // so the admin can work out commission per person. Completed
+        // repairs count for the assigned technician, on the day the
+        // repair was marked completed (updated_at, same as the rest of
+        // the dashboard). Quick orders count for who did them
+        // (completed_by_id, falling back to who recorded it), on the
+        // day they were done. Week is Monday to Sunday.
+        if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
+            $weekStart = now()->startOfWeek();
+            $weekEnd = now()->endOfWeek();
+
+            $repairRows = Device::query()
+                ->where('repair_status', 'completed')
+                ->whereBetween('updated_at', [$weekStart, $weekEnd])
+                ->selectRaw('assigned_to, count(*) as jobs, sum(amount) as amount')
+                ->groupBy('assigned_to')
+                ->get();
+
+            $quickRows = QuickOrder::query()
+                ->whereBetween('created_at', [$weekStart, $weekEnd])
+                ->selectRaw('coalesce(completed_by_id, user_id) as person_id, count(*) as jobs, sum(amount) as amount')
+                ->groupBy('person_id')
+                ->get();
+
+            $personIds = $repairRows->pluck('assigned_to')
+                ->merge($quickRows->pluck('person_id'))
+                ->filter()->unique()->values();
+            $people = User::query()->whereIn('id', $personIds)->get()->keyBy('id');
+
+            $weeklyByPerson = [];
+            foreach ($repairRows as $row) {
+                $person = $row->assigned_to ? $people->get($row->assigned_to) : null;
+                $key = $row->assigned_to ?? 'unassigned';
+                $weeklyByPerson[$key] = [
+                    'name' => $person?->name ?? 'Unassigned',
+                    'role' => $person ? User::roleLabel($person->role) : null,
+                    'repair_jobs' => (int) $row->jobs,
+                    'repair_amount' => (float) $row->amount,
+                    'quick_jobs' => 0,
+                    'quick_amount' => 0.0,
+                ];
+            }
+            foreach ($quickRows as $row) {
+                $person = $row->person_id ? $people->get($row->person_id) : null;
+                $key = $row->person_id ?? 'unassigned';
+                if (! isset($weeklyByPerson[$key])) {
+                    $weeklyByPerson[$key] = [
+                        'name' => $person?->name ?? 'Unassigned',
+                        'role' => $person ? User::roleLabel($person->role) : null,
+                        'repair_jobs' => 0,
+                        'repair_amount' => 0.0,
+                        'quick_jobs' => 0,
+                        'quick_amount' => 0.0,
+                    ];
+                }
+                $weeklyByPerson[$key]['quick_jobs'] = (int) $row->jobs;
+                $weeklyByPerson[$key]['quick_amount'] = (float) $row->amount;
+            }
+
+            $weeklyReport = collect($weeklyByPerson)->map(function ($row) {
+                $row['total_amount'] = $row['repair_amount'] + $row['quick_amount'];
+                $row['total_jobs'] = $row['repair_jobs'] + $row['quick_jobs'];
+
+                return $row;
+            })->sortByDesc('total_amount')->values();
+
+            $data['weeklyReport'] = $weeklyReport;
+            $data['weeklyReportStart'] = $weekStart;
+            $data['weeklyReportEnd'] = $weekEnd;
+            $data['weeklyReportTotals'] = [
+                'repair_jobs' => $weeklyReport->sum('repair_jobs'),
+                'repair_amount' => $weeklyReport->sum('repair_amount'),
+                'quick_jobs' => $weeklyReport->sum('quick_jobs'),
+                'quick_amount' => $weeklyReport->sum('quick_amount'),
+                'total_amount' => $weeklyReport->sum('total_amount'),
+            ];
+        }
 
         // Manage-users only: who can use the shop.
         if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
