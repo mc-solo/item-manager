@@ -13,17 +13,54 @@ test('every role can open the quick orders tab', function () {
     foreach (['admin', 'hardware_technician', 'software_technician', 'reception'] as $role) {
         $user = User::factory()->create(['role' => $role]);
 
-        $this->actingAs($user)->get('/quick-orders')->assertOk()
+        $response = $this->actingAs($user)->get('/quick-orders')->assertOk()
             ->assertSee('Quick orders')
             ->assertSee('What was done')
             ->assertSee('Task type')
             ->assertSee('USB cable work')
             ->assertDontSee('File transfer')
             ->assertSee('Completed by')
-            ->assertSee('Me (' . $user->name . ')')
             ->assertSee('Paid with')
             ->assertSee('Telebirr')
             ->assertSee('Custom amount');
+
+        // Only technicians appear in the Completed by list, so only
+        // they see themselves as "Me" in it.
+        if (in_array($role, User::TECHNICIAN_ROLES, true)) {
+            $response->assertSee('Me ('.$user->name.')');
+        } else {
+            $response->assertDontSee('Me ('.$user->name.')');
+        }
+    }
+});
+
+test('the completed by list only shows technicians', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $reception = User::factory()->create(['role' => 'reception']);
+    $hardware = User::factory()->create(['role' => 'hardware_technician']);
+    $software = User::factory()->create(['role' => 'software_technician']);
+
+    $this->actingAs($admin)->get('/quick-orders')->assertOk()
+        ->assertSee('value="'.$hardware->id.'"', false)
+        ->assertSee('value="'.$software->id.'"', false)
+        ->assertDontSee('value="'.$admin->id.'"', false)
+        ->assertDontSee('value="'.$reception->id.'"', false);
+});
+
+test('an admin or reception user cannot be set as completed by', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $reception = User::factory()->create(['role' => 'reception']);
+
+    foreach ([$admin, $reception] as $person) {
+        $this->actingAs($admin)->post('/quick-orders', [
+            'description' => 'Copied music to USB',
+            'task_type' => 'USB',
+            'payment_method' => 'Cash',
+            'completed_by_id' => $person->id,
+            'amount' => '200',
+        ])->assertSessionHasErrors('completed_by_id');
+
+        $this->assertDatabaseMissing('quick_orders', ['completed_by_id' => $person->id]);
     }
 });
 

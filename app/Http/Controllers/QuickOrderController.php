@@ -6,6 +6,7 @@ use App\Models\QuickOrder;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class QuickOrderController extends Controller
@@ -19,7 +20,9 @@ class QuickOrderController extends Controller
 
         $quickOrders = QuickOrder::with(['user', 'completedBy'])->latest()->paginate(20);
         $todayTotal = QuickOrder::whereDate('created_at', today())->sum('amount');
-        $users = User::orderBy('name')->get();
+        // Only technicians do the work, so only they can be picked as
+        // who completed it. Admins and reception are left out.
+        $users = User::whereIn('role', User::TECHNICIAN_ROLES)->orderBy('name')->get();
 
         return view('quick-orders.index', compact('quickOrders', 'todayTotal', 'users'));
     }
@@ -35,7 +38,7 @@ class QuickOrderController extends Controller
             'description' => ['required', 'string', 'max:255'],
             'task_type' => ['required', 'string', 'in:' . implode(',', QuickOrder::TASK_TYPES)],
             'payment_method' => ['required', 'string', 'in:' . implode(',', QuickOrder::PAYMENT_METHODS)],
-            'completed_by_id' => ['required', 'integer', 'exists:users,id'],
+            'completed_by_id' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', User::TECHNICIAN_ROLES)],
             'amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
         ]);
 
