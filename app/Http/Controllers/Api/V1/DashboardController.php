@@ -47,10 +47,11 @@ class DashboardController extends Controller
         $quickOrdersTodayTotal = (clone $quickOrdersScope)->whereDate('created_at', today())->sum('amount');
         $quickOrdersTodayCount = (clone $quickOrdersScope)->whereDate('created_at', today())->count();
 
-        // Completed amount per day for the last 7 days, for the chart:
-        // completed repairs plus quick orders done that day.
-        $weekDays = collect(range(6, 0))->map(function ($daysAgo) use ($devices, $quickOrdersScope) {
-            $date = today()->subDays($daysAgo);
+        // Completed amount per day for this week, Monday to today, for
+        // the chart: completed repairs plus quick orders done that day.
+        $weekStart = now()->startOfWeek();
+        $weekDays = collect(range(0, $weekStart->diffInDays(today())))->map(function ($offset) use ($weekStart, $devices, $quickOrdersScope) {
+            $date = $weekStart->copy()->addDays($offset);
 
             return [
                 'label' => $date->format('D'),

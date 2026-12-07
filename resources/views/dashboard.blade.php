@@ -245,12 +245,12 @@
             @endisset
             @endcan
 
-            <!-- Completed income chart, last 7 days -->
+            <!-- Completed income chart, this week, Monday to Sunday -->
             <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Completed income</h2>
-                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Last 7 days, ETB from completed repairs and quick orders</p>
+                        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">This week, Monday to Sunday, ETB from completed repairs and quick orders</p>
                     </div>
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                         <flux:icon.chart-bar class="size-5" />
@@ -275,7 +275,7 @@
                 @else
                 <div class="mt-6 flex h-56 flex-col items-center justify-center gap-2 rounded-xl bg-neutral-50 text-center dark:bg-neutral-800/50">
                     <flux:icon.chart-bar class="size-8 text-neutral-400" />
-                    <p class="text-sm font-medium text-neutral-700 dark:text-neutral-200">No completed income in the last 7 days</p>
+                    <p class="text-sm font-medium text-neutral-700 dark:text-neutral-200">No completed income this week</p>
                     <p class="text-sm text-neutral-500 dark:text-neutral-400">Mark an order as completed and it will show up here.</p>
                 </div>
                 @endif

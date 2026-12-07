@@ -195,7 +195,9 @@ test('dashboard totals include quick orders', function () {
 
     Sanctum::actingAs($admin);
 
-    $this->getJson('/api/v1/dashboard')
+    $response = $this->getJson('/api/v1/dashboard');
+
+    $response
         ->assertOk()
         ->assertJsonPath('totalDevices', 2)
         ->assertJsonPath('totalCompletedAmount', 800)
@@ -209,7 +211,12 @@ test('dashboard totals include quick orders', function () {
         ->assertJsonPath('quickOrdersToday.0.payment_method', 'Cash')
         ->assertJsonPath('todayCompleted', 2)
         ->assertJsonPath('todayCompletedAmount', 800)
-        ->assertJsonPath('weekDays.6.amount', 800)
         ->assertJsonPath('transactionCount', 1)
         ->assertJsonPath('transactionTotal', 300);
+
+    // The chart covers this week, Monday to today, so it starts on
+    // Monday and today's amount is its last bar.
+    $weekDays = $response->json('weekDays');
+    expect($weekDays[0]['label'])->toBe(now()->startOfWeek()->format('D'));
+    expect(collect($weekDays)->last())->toMatchArray(['label' => today()->format('D'), 'amount' => 800.0]);
 });
