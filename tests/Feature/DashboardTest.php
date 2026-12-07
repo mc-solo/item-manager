@@ -113,14 +113,15 @@ test('daily report splits payments by method for the chosen day', function () {
         return $matches[1] ?? '';
     };
 
-    // Today: Cash 1,000 + 400, Telebirr 500, CBE 0, Not recorded 300.
+    // Today: Cash 1,000 + 400, Telebirr 500, CBE 0. The 300 payment
+    // with no method is left out of the report.
     $today = $dailySection($this->actingAs($admin)->get('/dashboard')->assertOk()->getContent());
     expect($today)
         ->toContain('Cash')->toContain('1,400')
         ->toContain('Telebirr')->toContain('500')
         ->toContain('CBE')->toContain('0 ETB')
-        ->toContain('Not recorded')->toContain('300')
-        ->toContain('Total paid')->toContain('2,200')
+        ->toContain('Total paid')->toContain('1,900')
+        ->not->toContain('Not recorded')
         ->not->toContain('600');
 
     // Yesterday: only the CBE repair payment and the Telebirr quick order.
@@ -133,7 +134,7 @@ test('daily report splits payments by method for the chosen day', function () {
 
     // A bad date falls back to today instead of erroring.
     $fallback = $dailySection($this->actingAs($admin)->get('/dashboard?report_date=not-a-date')->assertOk()->getContent());
-    expect($fallback)->toContain('2,200');
+    expect($fallback)->toContain('1,900');
 });
 
 test('completed income row counts today quick orders, not yesterday repairs', function () {

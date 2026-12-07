@@ -259,7 +259,8 @@ class DeviceController extends Controller
             'type' => ['required', 'string', 'in:deposit,cash'],
             // How the money was paid: Cash, Telebirr or CBE. Optional
             // so older callers that only send amount and type still
-            // work; those payments show as Not recorded in the report.
+            // work; a payment with no method is left out of the daily
+            // report.
             'payment_method' => ['nullable', 'string', 'in:'.implode(',', QuickOrder::PAYMENT_METHODS)],
         ]);
 

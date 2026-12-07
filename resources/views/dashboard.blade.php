@@ -109,7 +109,7 @@
                                 </tr>
                             </tfoot>
                         </table>
-                        <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Not recorded means the payment was saved before a method was asked for. Repair payments and quick orders are counted together.</p>
+                        <p class="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Repair payments and quick orders are counted together.</p>
                     </div>
                     <dl class="divide-y divide-neutral-100 dark:divide-neutral-800 lg:col-span-2">
                         <div class="flex items-center justify-between py-3">

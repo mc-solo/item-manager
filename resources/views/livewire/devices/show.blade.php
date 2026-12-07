@@ -179,7 +179,7 @@
             <ul class="mt-2 space-y-3">
                 @foreach($device->transaction as $transaction)
                     <li class="flex items-center justify-between border-l-4 border-neutral-300 pl-4 dark:border-neutral-700">
-                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ ucfirst($transaction->type) }} &middot; {{ $transaction->payment_method ?? 'Method not recorded' }}</span>
+                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ ucfirst($transaction->type) }}@if ($transaction->payment_method) &middot; {{ $transaction->payment_method }}@endif</span>
                         <span class="text-sm tabular-nums text-neutral-900 dark:text-neutral-100">{{ number_format((float) $transaction->amount, 2) }} ETB</span>
                         <span class="text-xs text-neutral-500">{{ $transaction->created_at->format('Y-m-d H:i') }}</span>
                     </li>

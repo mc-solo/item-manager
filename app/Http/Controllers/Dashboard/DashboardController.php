@@ -51,21 +51,26 @@ class DashboardController extends Controller
         // by how it was paid (Cash, Telebirr, CBE). Repair payments and
         // quick orders both count, on the day the money came in.
         // ?report_date= picks the day, default today; a bad date just
-        // falls back to today. A payment with no method recorded shows
-        // as Not recorded, so the total still adds up.
+        // falls back to today. A payment with no method recorded is
+        // left out of the report.
         $reportDate = today();
         if (is_string($request->query('report_date')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('report_date'))) {
             $reportDate = Carbon::createFromFormat('Y-m-d', $request->query('report_date'))->startOfDay();
         }
 
         $dailyByMethod = [];
-        foreach ([...QuickOrder::PAYMENT_METHODS, 'Not recorded'] as $method) {
+        foreach (QuickOrder::PAYMENT_METHODS as $method) {
             $dailyByMethod[$method] = ['method' => $method, 'jobs' => 0, 'amount' => 0.0];
         }
         $addDailyPayment = function ($method, $jobs, $amount) use (&$dailyByMethod) {
-            $key = in_array($method, QuickOrder::PAYMENT_METHODS, true) ? $method : 'Not recorded';
-            $dailyByMethod[$key]['jobs'] += (int) $jobs;
-            $dailyByMethod[$key]['amount'] += (float) $amount;
+            // Only Cash, Telebirr and CBE show in the report. A payment
+            // saved before a method was asked for has no method and is
+            // left out of the daily totals.
+            if (! in_array($method, QuickOrder::PAYMENT_METHODS, true)) {
+                return;
+            }
+            $dailyByMethod[$method]['jobs'] += (int) $jobs;
+            $dailyByMethod[$method]['amount'] += (float) $amount;
         };
         $repairPayments = (clone $transactions)->whereDate('created_at', $reportDate)
             ->selectRaw('payment_method, count(*) as jobs, sum(amount) as amount')

@@ -32,7 +32,7 @@ test('dashboard shows the admin users section only to admins', function () {
 test('dashboard shows recorded payments', function () {
     $user = User::factory()->create(['role' => 'hardware_technician']);
     $device = Device::factory()->create(['assigned_to' => $user->id]);
-    Transaction::create(['device_id' => $device->id, 'type' => 'deposit', 'amount' => 1000]);
+    Transaction::create(['device_id' => $device->id, 'type' => 'deposit', 'amount' => 1000, 'payment_method' => 'Cash']);
 
     $response = $this->actingAs($user)->get('/dashboard');
 
