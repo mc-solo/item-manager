@@ -150,7 +150,7 @@
                     </span>
                 </div>
                 @if ($weeklyReport->isNotEmpty())
-                <div class="overflow-x-auto">
+                <div class="hidden overflow-x-auto md:block">
                     <table class="w-full">
                         <thead>
                             <tr class="border-b border-neutral-200 dark:border-neutral-800">
@@ -196,6 +196,47 @@
                             </tr>
                         </tfoot>
                     </table>
+                </div>
+                <div class="space-y-3 md:hidden">
+                    @foreach ($weeklyReport as $row)
+                        <div class="rounded-lg border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-800/50">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="font-medium text-neutral-900 dark:text-white">{{ $row['name'] }}</p>
+                                    @if ($row['role'])
+                                        <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ $row['role'] }}</p>
+                                    @endif
+                                </div>
+                                <p class="text-right font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($row['total_amount'], 0) }} ETB</p>
+                            </div>
+                            <dl class="mt-3 space-y-2 border-t border-neutral-200 pt-4 dark:border-neutral-700">
+                                <div class="flex items-baseline justify-between gap-3 text-sm">
+                                    <dt class="text-neutral-500 dark:text-neutral-400">Completed repairs</dt>
+                                    <dd class="text-right tabular-nums text-neutral-900 dark:text-white">{{ number_format($row['repair_amount'], 0) }} ETB <span class="text-xs text-neutral-500 dark:text-neutral-400">&middot; {{ $row['repair_jobs'] }} {{ $row['repair_jobs'] === 1 ? 'job' : 'jobs' }}</span></dd>
+                                </div>
+                                <div class="flex items-baseline justify-between gap-3 text-sm">
+                                    <dt class="text-neutral-500 dark:text-neutral-400">Quick orders</dt>
+                                    <dd class="text-right tabular-nums text-neutral-900 dark:text-white">{{ number_format($row['quick_amount'], 0) }} ETB <span class="text-xs text-neutral-500 dark:text-neutral-400">&middot; {{ $row['quick_jobs'] }} {{ $row['quick_jobs'] === 1 ? 'job' : 'jobs' }}</span></dd>
+                                </div>
+                            </dl>
+                        </div>
+                    @endforeach
+                    <div class="rounded-lg border border-neutral-200 bg-neutral-100 p-4 dark:border-neutral-800 dark:bg-neutral-800">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <p class="font-semibold text-neutral-900 dark:text-white">Total this week</p>
+                            <p class="text-right font-semibold tabular-nums text-neutral-900 dark:text-white">{{ number_format($weeklyReportTotals['total_amount'], 0) }} ETB</p>
+                        </div>
+                        <dl class="mt-2 space-y-2 border-t border-neutral-200 pt-2 dark:border-neutral-700">
+                            <div class="flex items-baseline justify-between gap-3 text-sm">
+                                <dt class="text-neutral-500 dark:text-neutral-400">Completed repairs</dt>
+                                <dd class="text-right tabular-nums text-neutral-900 dark:text-white">{{ number_format($weeklyReportTotals['repair_amount'], 0) }} ETB <span class="text-xs text-neutral-500 dark:text-neutral-400">&middot; {{ $weeklyReportTotals['repair_jobs'] }} {{ $weeklyReportTotals['repair_jobs'] === 1 ? 'job' : 'jobs' }}</span></dd>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-3 text-sm">
+                                <dt class="text-neutral-500 dark:text-neutral-400">Quick orders</dt>
+                                <dd class="text-right tabular-nums text-neutral-900 dark:text-white">{{ number_format($weeklyReportTotals['quick_amount'], 0) }} ETB <span class="text-xs text-neutral-500 dark:text-neutral-400">&middot; {{ $weeklyReportTotals['quick_jobs'] }} {{ $weeklyReportTotals['quick_jobs'] === 1 ? 'job' : 'jobs' }}</span></dd>
+                            </div>
+                        </dl>
+                    </div>
                 </div>
                 @else
                     <p class="py-2 text-sm text-neutral-500 dark:text-neutral-400">No completed work this week yet.</p>
