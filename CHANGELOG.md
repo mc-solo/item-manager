@@ -20,6 +20,11 @@ How to keep this updated:
 
 ## [Unreleased]
 
+### Added
+
+- Sidebar footer shows the app version, read from the `VERSION` file so it
+  updates automatically on the next version bump.
+
 ## [1.0.0] - 2026-12-18
 
 Baseline release. The current state of the app on `main` is version 1.0.0;

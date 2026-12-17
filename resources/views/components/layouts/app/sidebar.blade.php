@@ -37,6 +37,13 @@
 
         <flux:spacer />
 
+        @php
+            $appVersion = file_exists(base_path('VERSION')) ? trim(file_get_contents(base_path('VERSION'))) : null;
+        @endphp
+        @if ($appVersion)
+            <div class="text-xs text-zinc-500 dark:text-zinc-400" style="padding: 0 0.75rem 0.5rem;">v{{ $appVersion }}</div>
+        @endif
+
         <!-- Desktop User Menu -->
         <flux:dropdown class="hidden lg:block" position="bottom" align="start">
             <flux:profile :name="auth()->user()->name" :initials="auth()->user()->initials()"
