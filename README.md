@@ -1,5 +1,8 @@
 # Item Management System
 
+**Current version: v1.0.0** (see [`CHANGELOG.md`](CHANGELOG.md) for what
+changed in each version)
+
 Hey Miki and Mesi
 
 This is your personal item management system, built to help you keep track of all your items in one organized place. Here's what we've got so far and what's coming up next!

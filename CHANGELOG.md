@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to Item Manager are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
+
+- **Patch** (`1.0.1`): bug fixes and small corrections, no new features.
+- **Minor** (`1.1.0`): new features that do not break existing use.
+- **Major** (`2.0.0`): breaking changes, such as an incompatible API or a
+  major redesign.
+
+How to keep this updated:
+
+1. Add every notable change under **Unreleased** as it lands, grouped under
+   Added, Changed, Fixed, or Removed.
+2. When a version is released, rename Unreleased to the version number with
+   the release date, start a fresh Unreleased section, and update the
+   `VERSION` file and the version line in `README.md` to match.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-18
+
+Baseline release. The current state of the app on `main` is version 1.0.0;
+changes from here on are documented above as they land.
+
+### Included in 1.0.0
+
+- Device repair orders with order numbers, assignment to hardware or
+  software technicians, status tracking, search, filtering, sorting, bulk
+  actions, CSV export, and printable customer receipts.
+- Roles and per-user permissions: admin, hardware technician, software
+  technician, and reception, with Manage Users at `/admin/users` and
+  username-or-email login.
+- Quick orders with task types, amount presets, and payment recording
+  (Cash, Telebirr, CBE).
+- Dashboard with daily and weekly reports, completed income for the current
+  week, and payment totals by method.
+- REST API under `/api/v1` (Sanctum token auth) for the Flutter mobile app,
+  documented in `docs/API.md` with OpenAPI and Postman files.
+- Expired sessions redirect to login instead of showing a 419 page.
