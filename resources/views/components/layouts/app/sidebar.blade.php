@@ -41,7 +41,9 @@
             $appVersion = file_exists(base_path('VERSION')) ? trim(file_get_contents(base_path('VERSION'))) : null;
         @endphp
         @if ($appVersion)
-            <div class="text-xs text-zinc-500 dark:text-zinc-400" style="padding: 0 0.75rem 0.5rem;">v{{ $appVersion }}</div>
+            <a href="{{ route('updates.index') }}" wire:navigate
+                class="text-xs text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-white"
+                style="display: block; padding: 0 0.75rem 0.5rem;">v{{ $appVersion }} &middot; {{ __('Updates') }}</a>
         @endif
 
         <!-- Desktop User Menu -->

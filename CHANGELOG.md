@@ -17,6 +17,9 @@ How to keep this updated:
 2. When a version is released, rename Unreleased to the version number with
    the release date, start a fresh Unreleased section, and update the
    `VERSION` file and the version line in `README.md` to match.
+3. Deploy. The in-app Updates page (`/updates`) reads this file directly,
+   so the new entry appears there and the sidebar version updates with no
+   extra code change.
 
 ## [Unreleased]
 
@@ -24,6 +27,9 @@ How to keep this updated:
 
 - Sidebar footer shows the app version, read from the `VERSION` file so it
   updates automatically on the next version bump.
+- Updates page at `/updates`, opened from the version link in the sidebar.
+  It renders this changelog inside the app, newest version first, so users
+  can see what changed without opening GitHub.
 
 ## [1.0.0] - 2026-12-18
 

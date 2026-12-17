@@ -6,6 +6,7 @@ use App\Livewire\Settings\Profile;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Device\DeviceController;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\UpdateLogController;
 
 Route::redirect('/', '/login')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -19,6 +20,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/profile', Profile::class)->name('settings.profile');
     Route::get('settings/password', Password::class)->name('settings.password');
     Route::get('settings/appearance', Appearance::class)->name('settings.appearance');
+
+    Route::get('updates', [UpdateLogController::class, 'index'])->name('updates.index');
 
     // Devices routes moved to device.php
 });
