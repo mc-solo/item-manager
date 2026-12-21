@@ -17,7 +17,10 @@ request flows, and where the API lives.
 One backend, one database, two front ends. The API does not duplicate shop
 rules: it reuses `DevicePolicy`, the web form requests
 (`StoreDeviceRequest` / `UpdateDeviceRequest`) and the `Device` query
-scopes. A rule changed in the policy changes the web and the API together.
+scopes. Attendance works the same way: web and API clock in/out and
+corrections share `AttendanceService` (geofence, flags, event log,
+correction audit), so the rules cannot drift. See
+[`docs/ATTENDANCE.md`](docs/ATTENDANCE.md).
 
 ## Request flow
 
@@ -108,33 +111,41 @@ app/
         AuthController.php              # POST /api/v1/login, logout, user
         DeviceController.php            # devices CRUD, status, assign, complete
         DashboardController.php         # GET /api/v1/dashboard
+        AttendanceController.php        # own attendance, clock in/out
+        AdminAttendanceController.php   # admin report, events, locations, schedule, corrections
+        Concerns/HandlesAttendanceApi.php # shared attendance API helpers
     Requests/
       StoreDeviceRequest.php            # shared by web + API create
       UpdateDeviceRequest.php           # shared by web + API update
       BulkDeviceRequest.php             # web bulk actions only
     Resources/Api/V1/
       DeviceResource.php                # device JSON shape
+      Attendance*Resource.php           # record, event, location, schedule JSON shapes
   Models/  Device.php  User.php  Transaction.php  Payment.php  DeviceProgressLogs.php
   Policies/  DevicePolicy.php  UserPolicy.php
 routes/
   web.php  auth.php  device.php  admin.php   # web, session auth
   api.php                                     # API v1, auth:sanctum (except login)
 docs/
-  API.md  API_V1_OPENAPI.yaml  API_V1_POSTMAN.json
+  API.md  API_V1_OPENAPI.yaml  API_V1_POSTMAN.json  ATTENDANCE.md
 tests/Feature/Api/ApiTest.php                 # 16 API tests
+tests/Feature/Api/AttendanceApiTest.php       # 10 attendance API tests
 ```
 
 ## Testing
 
 ```bash
-php artisan test --filter=ApiTest   # 16 API tests, SQLite in-memory
+php artisan test --filter=ApiTest            # API tests, SQLite in-memory
+php artisan test --filter=AttendanceApiTest  # 10 attendance API tests (targeted)
 php artisan test                    # full suite
 ```
 
 API tests use `Sanctum::actingAs` and cover login (username, email, wrong
 password), unauthenticated access, per-role visibility, create, assign,
 status change, complete, delete, validation (including the 09/07 client
-number rule) and the dashboard. Note: the full suite has 6 pre-existing
+number rule) and the dashboard. The targeted attendance API tests
+(10 passed) cover own attendance, clock in/out, the admin report and
+events, locations, schedule and corrections. Note: the full suite has 6 pre-existing
 failures on `main` that are not from the API (admin user management,
 dashboard print text, the `/` example test returning 302); they are
 unrelated to the API work.
@@ -143,7 +154,9 @@ unrelated to the API work.
 
 - Merging to `main` does **not** deploy. Deploy is a manual cPanel
   deploy (`./deploy.sh main` on the server, then check the live site).
-- No migration is needed for the API: the Sanctum
+- Attendance does need its migration (`php artisan migrate` on deploy);
+  no location is seeded, admin adds the first one after deploy.
+- No migration is needed for the API itself: the Sanctum
   `personal_access_tokens` migration already exists in the repo
   (`database/migrations/2025_07_27_120856_create_personal_access_tokens_table.php`).
 - The API is served from the same Laravel app as the web, at

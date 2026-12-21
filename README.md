@@ -1,6 +1,6 @@
 # Item Management System
 
-**Current version: v1.0.0** (see [`CHANGELOG.md`](CHANGELOG.md) for what
+**Current version: v1.1.0** (see [`CHANGELOG.md`](CHANGELOG.md) for what
 changed in each version)
 
 Hey Miki and Mesi
@@ -24,9 +24,12 @@ This is your personal item management system, built to help you keep track of al
 ## API (v1)
 
 The shop also has a REST API for the Flutter mobile app, same backend, same
-database, same rules as the web. Every endpoint lives under `/api/v1`
+database, same rules as the web, including location based attendance
+(clock in/out, admin report, events, locations, schedule, corrections;
+CSV export stays web-only). Every endpoint lives under `/api/v1`
 (Sanctum token auth, log in with username or email plus password).
 
+- Attendance (web and API): [`docs/ATTENDANCE.md`](docs/ATTENDANCE.md)
 - Human guide: [`docs/API.md`](docs/API.md)
 - Swagger / OpenAPI 3.0: [`docs/API_V1_OPENAPI.yaml`](docs/API_V1_OPENAPI.yaml)
 - Postman collection: [`docs/API_V1_POSTMAN.json`](docs/API_V1_POSTMAN.json)

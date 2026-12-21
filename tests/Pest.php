@@ -45,3 +45,42 @@ function something()
 {
     // ..
 }
+
+// Shared attendance test helpers.
+function attendanceAdmin(array $attributes = []): \App\Models\User
+{
+    return \App\Models\User::factory()->create(array_merge([
+        'name' => 'Admin User',
+        'role' => \App\Models\User::ROLE_ADMIN,
+    ], $attributes));
+}
+
+function attendanceEmployee(array $attributes = []): \App\Models\User
+{
+    return \App\Models\User::factory()->create(array_merge([
+        'name' => 'Employee One',
+        'role' => \App\Models\User::ROLE_RECEPTION,
+    ], $attributes));
+}
+
+function attendanceLocation(array $attributes = []): \App\Models\AttendanceLocation
+{
+    return \App\Models\AttendanceLocation::create(array_merge([
+        'name' => 'Main workplace',
+        'latitude' => 9.0,
+        'longitude' => 38.75,
+        'radius_meters' => 100,
+        'is_active' => true,
+    ], $attributes));
+}
+
+function attendanceInsidePayload(array $overrides = []): array
+{
+    return array_merge([
+        'latitude' => 9.0,
+        'longitude' => 38.75,
+        'accuracy_meters' => 10,
+    ], $overrides);
+}
+
+

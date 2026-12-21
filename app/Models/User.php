@@ -62,6 +62,12 @@ class User extends Authenticatable
 
     public const PERMISSION_MANAGE_PERMISSIONS = 'manage_permissions';
 
+    public const PERMISSION_USE_ATTENDANCE = 'use_attendance';
+
+    public const PERMISSION_VIEW_ALL_ATTENDANCE = 'view_all_attendance';
+
+    public const PERMISSION_MANAGE_ATTENDANCE = 'manage_attendance';
+
     public const PERMISSIONS = [
         self::PERMISSION_VIEW_ORDERS,
         self::PERMISSION_VIEW_ALL_ORDERS,
@@ -78,6 +84,9 @@ class User extends Authenticatable
         self::PERMISSION_DELETE_QUICK_ORDERS,
         self::PERMISSION_MANAGE_USERS,
         self::PERMISSION_MANAGE_PERMISSIONS,
+        self::PERMISSION_USE_ATTENDANCE,
+        self::PERMISSION_VIEW_ALL_ATTENDANCE,
+        self::PERMISSION_MANAGE_ATTENDANCE,
     ];
 
     public const PERMISSION_LABELS = [
@@ -96,6 +105,9 @@ class User extends Authenticatable
         self::PERMISSION_DELETE_QUICK_ORDERS => 'Delete quick orders',
         self::PERMISSION_MANAGE_USERS => 'Manage users',
         self::PERMISSION_MANAGE_PERMISSIONS => 'Manage permissions',
+        self::PERMISSION_USE_ATTENDANCE => 'Use attendance',
+        self::PERMISSION_VIEW_ALL_ATTENDANCE => 'View all attendance',
+        self::PERMISSION_MANAGE_ATTENDANCE => 'Manage attendance',
     ];
 
     public const PERMISSION_DESCRIPTIONS = [
@@ -114,6 +126,9 @@ class User extends Authenticatable
         self::PERMISSION_DELETE_QUICK_ORDERS => 'Can delete quick orders.',
         self::PERMISSION_MANAGE_USERS => 'Can open Manage Users and create users, change roles, reset passwords and delete users.',
         self::PERMISSION_MANAGE_PERMISSIONS => 'Can change these permission toggles.',
+        self::PERMISSION_USE_ATTENDANCE => 'Can clock in and out and view their own attendance.',
+        self::PERMISSION_VIEW_ALL_ATTENDANCE => 'Can view and export attendance for every employee.',
+        self::PERMISSION_MANAGE_ATTENDANCE => 'Can manage attendance locations and correct attendance records.',
     ];
 
     /** Groups shown in Manage Users, in order. */
@@ -138,6 +153,11 @@ class User extends Authenticatable
         'Users' => [
             self::PERMISSION_MANAGE_USERS,
             self::PERMISSION_MANAGE_PERMISSIONS,
+        ],
+        'Attendance' => [
+            self::PERMISSION_USE_ATTENDANCE,
+            self::PERMISSION_VIEW_ALL_ATTENDANCE,
+            self::PERMISSION_MANAGE_ATTENDANCE,
         ],
     ];
 
@@ -168,6 +188,9 @@ class User extends Authenticatable
             self::PERMISSION_DELETE_QUICK_ORDERS => false,
             self::PERMISSION_MANAGE_USERS => false,
             self::PERMISSION_MANAGE_PERMISSIONS => false,
+            self::PERMISSION_USE_ATTENDANCE => true,
+            self::PERMISSION_VIEW_ALL_ATTENDANCE => false,
+            self::PERMISSION_MANAGE_ATTENDANCE => false,
         ];
 
         $reception = [
@@ -186,6 +209,9 @@ class User extends Authenticatable
             self::PERMISSION_DELETE_QUICK_ORDERS => false,
             self::PERMISSION_MANAGE_USERS => false,
             self::PERMISSION_MANAGE_PERMISSIONS => false,
+            self::PERMISSION_USE_ATTENDANCE => true,
+            self::PERMISSION_VIEW_ALL_ATTENDANCE => false,
+            self::PERMISSION_MANAGE_ATTENDANCE => false,
         ];
 
         return match ($role) {
@@ -246,6 +272,11 @@ class User extends Authenticatable
         return $this->hasMany(Device::class, 'assigned_to');
     }
 
+    public function attendanceRecords()
+    {
+        return $this->hasMany(AttendanceRecord::class);
+    }
+
     /**
      * Effective permissions: role defaults, with the stored
      * per-user overrides on top. Unknown keys are ignored, so a
@@ -277,6 +308,21 @@ class User extends Authenticatable
     public function canManagePermissions(): bool
     {
         return $this->hasPermission(self::PERMISSION_MANAGE_PERMISSIONS);
+    }
+
+    public function canUseAttendance(): bool
+    {
+        return $this->hasPermission(self::PERMISSION_USE_ATTENDANCE);
+    }
+
+    public function canViewAllAttendance(): bool
+    {
+        return $this->hasPermission(self::PERMISSION_VIEW_ALL_ATTENDANCE);
+    }
+
+    public function canManageAttendance(): bool
+    {
+        return $this->hasPermission(self::PERMISSION_MANAGE_ATTENDANCE);
     }
 
     /** The user shape the API returns, for login, /user and /users. */

@@ -18,12 +18,31 @@
                 <flux:navlist.item icon="chart-pie" :href="route('dashboard')"
                     :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}
                 </flux:navlist.item>
-                @can('manage-users')
+                @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_USE_ATTENDANCE))
+                <flux:navlist.item icon="clock" :href="route('attendance.index')"
+                    :current="request()->routeIs('attendance.*')" wire:navigate>{{ __('Attendance') }}
+                </flux:navlist.item>
+                @endif
+                @if (auth()->user()?->canManageUsers() || auth()->user()?->canViewAllAttendance() || auth()->user()?->canManageAttendance())
                 <flux:navlist.group :heading="__('Admin')" class="grid">
+                    @can('manage-users')
                     <flux:navlist.item icon="users" :href="route('admin.users.index')"
                         :current="request()->routeIs('admin.users.*')" wire:navigate>{{ __('Manage Users') }}</flux:navlist.item>
+                    @endcan
+                    @can('view-all-attendance')
+                    <flux:navlist.item icon="clipboard-document-list" :href="route('admin.attendance.index')"
+                        :current="request()->routeIs('admin.attendance.index', 'admin.attendance.export')" wire:navigate>{{ __('Attendance report') }}</flux:navlist.item>
+                    <flux:navlist.item icon="list-bullet" :href="route('admin.attendance.events.index')"
+                        :current="request()->routeIs('admin.attendance.events.*')" wire:navigate>{{ __('Attendance events') }}</flux:navlist.item>
+                    @endcan
+                    @can('manage-attendance')
+                    <flux:navlist.item icon="map-pin" :href="route('admin.attendance.locations.index')"
+                        :current="request()->routeIs('admin.attendance.locations.*')" wire:navigate>{{ __('Attendance locations') }}</flux:navlist.item>
+                    <flux:navlist.item icon="calendar-days" :href="route('admin.attendance.schedule.index')"
+                        :current="request()->routeIs('admin.attendance.schedule.*')" wire:navigate>{{ __('Attendance schedule') }}</flux:navlist.item>
+                    @endcan
                 </flux:navlist.group>
-                @endcan
+                @endif
                 <flux:navlist.group :heading="__('Orders')" class="grid">
                     <flux:navlist.item icon="device-phone-mobile" :href="route('devices.index')"
                         :current="request()->routeIs('devices.*', 'device.*')" wire:navigate>{{ __('Orders') }}</flux:navlist.item>
