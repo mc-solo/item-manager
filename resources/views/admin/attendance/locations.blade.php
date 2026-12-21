@@ -46,9 +46,9 @@
                 </div>
                 <div>
                     <label for="radius_meters" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Allowed radius (meters)</label>
-                    <input type="number" name="radius_meters" id="radius_meters" value="{{ old('radius_meters', 100) }}" required min="10" max="5000" step="1" inputmode="numeric"
+                    <input type="number" name="radius_meters" id="radius_meters" value="{{ old('radius_meters', 50) }}" required min="10" max="5000" step="1" inputmode="numeric"
                         class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                    <p class="mt-1 text-xs text-neutral-500">100m is a good start indoors. GPS accuracy helps a little, up to 100m.</p>
+                    <p class="mt-1 text-xs text-neutral-500">50m is the default. GPS accuracy helps a little, up to 30m, so it cannot defeat a small radius.</p>
                 </div>
                 <label class="flex items-center gap-2 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
                     <input type="checkbox" name="is_active" value="1" checked class="rounded border-neutral-300">
@@ -190,7 +190,7 @@
                         iconAnchor: [8, 8]
                     })
                 }).addTo(map);
-                var radius = parseInt(document.getElementById('radius_meters').value, 10) || 100;
+                var radius = parseInt(document.getElementById('radius_meters').value, 10) || 50;
                 if (circle) circle.setLatLng([lat, lng]).setRadius(radius);
                 else circle = L.circle([lat, lng], { radius: radius, color: '#171717', weight: 1 }).addTo(map);
             }

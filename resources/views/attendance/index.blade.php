@@ -13,6 +13,18 @@
     @endif
 
     <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
+        <p class="mb-4 text-sm text-neutral-500">
+            @if ($isWorkingDay)
+                Working day today &middot; {{ $setting->start_time }} to {{ $setting->end_time }}
+                @if ($setting->late_grace_minutes > 0)
+                    &middot; late grace {{ $setting->late_grace_minutes }} minutes
+                @endif
+            @else
+                Non-working day today &middot; schedule is {{ $setting->scheduleLabel() }}.
+                Clock in is allowed, but flagged for admin review.
+            @endif
+        </p>
+
         @if ($openRecord)
             <p class="text-sm text-neutral-500">You are clocked in</p>
             <p class="mt-1 text-3xl font-bold text-neutral-900 dark:text-neutral-100">
@@ -20,6 +32,9 @@
             </p>
             <p class="mt-1 text-sm text-neutral-500">
                 {{ $openRecord->location?->name ?? 'Approved location' }} &middot;
+                @if ($openRecord->late_minutes > 0)
+                    <span class="rounded-full bg-red-600 px-2 py-1 text-xs font-bold text-white">Late {{ $openRecord->late_minutes }}m</span> &middot;
+                @endif
                 worked <span data-worked-duration data-clock-in-ms="{{ $openRecord->clock_in_at->getTimestampMs() }}">{{ \App\Models\AttendanceRecord::formatMinutes($openRecord->workedMinutes()) }}</span> so far
             </p>
         @elseif ($todayRecords->isNotEmpty())
@@ -92,7 +107,23 @@
                                     to {{ $record->clockOutShopTime()->format('H:i') }}
                                 @endif
                             </p>
-                            <p class="text-xs text-neutral-500">{{ $record->location?->name ?? 'Approved location' }}</p>
+                            <p class="text-xs text-neutral-500">
+                                {{ $record->location?->name ?? 'Approved location' }}
+                                @if ($record->is_working_day === false)
+                                    &middot; non-working day
+                                @elseif ($record->expected_start_at)
+                                    &middot; expected {{ $record->expectedStartShopTime()->format('H:i') }} to {{ $record->expectedEndShopTime()->format('H:i') }}
+                                @endif
+                                @if ($record->late_minutes > 0)
+                                    &middot; <span class="rounded-full bg-red-600 px-2 py-0.5 font-bold whitespace-nowrap text-white">Late {{ $record->late_minutes }}m</span>
+                                @endif
+                                @if ($record->early_leave_minutes > 0)
+                                    &middot; left {{ $record->early_leave_minutes }}m early
+                                @endif
+                                @if ($record->overtime_minutes > 0)
+                                    &middot; overtime {{ $record->overtime_minutes }}m
+                                @endif
+                            </p>
                         </div>
                         <span class="rounded-full border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200">
                             {{ $record->isOpen() ? 'Clocked in' : \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes) }}
@@ -161,7 +192,7 @@
                 var nearest = null;
                 locations.forEach(function (location) {
                     var distance = distanceMeters(lat, lng, location.latitude, location.longitude);
-                    var effective = Math.max(0, distance - Math.min(accuracy || 0, 100));
+                    var effective = Math.max(0, distance - Math.min(accuracy || 0, 30));
                     var candidate = { location: location, distance: distance, inside: effective <= location.radius_meters };
                     if (!nearest || (candidate.inside && !nearest.inside)
                         || (candidate.inside === nearest.inside && candidate.distance < nearest.distance)) {

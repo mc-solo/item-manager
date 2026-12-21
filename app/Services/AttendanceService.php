@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\AttendanceLocation;
+use App\Models\AttendanceEvent;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -28,7 +31,8 @@ class AttendanceService
      */
     public function clockIn(User $user, float $latitude, float $longitude, ?float $accuracyMeters, ?string $ip, ?string $userAgent): AttendanceRecord
     {
-        return DB::transaction(function () use ($user, $latitude, $longitude, $accuracyMeters, $ip, $userAgent) {
+        try {
+            return DB::transaction(function () use ($user, $latitude, $longitude, $accuracyMeters, $ip, $userAgent) {
             // Lock the user row so two clock in requests at the same
             // moment cannot both pass the open-record check on
             // MySQL. On sqlite the transaction itself serializes.
@@ -67,11 +71,24 @@ class AttendanceService
 
             $now = now();
             $flags = $this->flagsFor($user, $latitude, $longitude, $accuracyMeters, $userAgent);
+            $shopNow = $now->copy()->setTimezone(AttendanceRecord::TIMEZONE);
+            $setting = AttendanceSetting::current();
+            $isWorkingDay = $setting->isWorkingDay($shopNow);
+            $expected = $setting->expectedTimesFor($shopNow);
 
-            return AttendanceRecord::create([
+            if (! $isWorkingDay) {
+                $flags[] = AttendanceRecord::FLAG_NON_WORKING_DAY;
+            }
+
+            $record = AttendanceRecord::create([
                 'user_id' => $user->id,
                 'attendance_location_id' => $evaluation['location']->id,
-                'attendance_date' => $now->copy()->setTimezone(AttendanceRecord::TIMEZONE)->toDateString(),
+                'attendance_date' => $shopNow->toDateString(),
+                'is_working_day' => $isWorkingDay,
+                'expected_start_at' => $expected['start'],
+                'expected_end_at' => $expected['end'],
+                'late_grace_minutes' => $setting->late_grace_minutes,
+                ...$this->startCalculations($now, $expected['start'], $setting->late_grace_minutes),
                 'clock_in_at' => $now,
                 'clock_in_latitude' => $latitude,
                 'clock_in_longitude' => $longitude,
@@ -81,7 +98,55 @@ class AttendanceService
                 'clock_in_user_agent' => $userAgent,
                 'flags' => $flags ?: null,
             ]);
-        });
+
+            AttendanceEvent::log([
+                'user_id' => $user->id,
+                'actor_id' => $user->id,
+                'attendance_record_id' => $record->id,
+                'attendance_location_id' => $evaluation['location']->id,
+                'event_type' => AttendanceEvent::TYPE_CLOCK_IN,
+                'result' => $flags ? AttendanceEvent::RESULT_FLAGGED : AttendanceEvent::RESULT_SUCCESS,
+                'reason' => $flags
+                    ? collect($flags)->map(fn (string $flag) => AttendanceRecord::FLAG_LABELS[$flag] ?? $flag)->implode('; ')
+                    : null,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'accuracy_meters' => $accuracyMeters,
+                'distance_meters' => $evaluation['distance_meters'],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+                'metadata' => ['late_minutes' => $record->late_minutes],
+            ]);
+
+            return $record;
+            });
+        } catch (ValidationException $exception) {
+            // Blocked attempts are logged after the transaction
+            // rolls back, so the audit row itself is never lost.
+            $evaluation = $this->geofence->evaluate(
+                AttendanceLocation::active()->get(),
+                $latitude,
+                $longitude,
+                $accuracyMeters,
+            );
+
+            AttendanceEvent::log([
+                'user_id' => $user->id,
+                'actor_id' => $user->id,
+                'attendance_location_id' => $evaluation['location']->id ?? null,
+                'event_type' => AttendanceEvent::TYPE_CLOCK_IN,
+                'result' => AttendanceEvent::RESULT_BLOCKED,
+                'reason' => collect($exception->errors())->flatten()->first(),
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'accuracy_meters' => $accuracyMeters,
+                'distance_meters' => $evaluation['distance_meters'] ?? null,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+            ]);
+
+            throw $exception;
+        }
     }
 
     /**
@@ -93,7 +158,8 @@ class AttendanceService
      */
     public function clockOut(User $user, ?float $latitude, ?float $longitude, ?float $accuracyMeters, ?string $ip, ?string $userAgent): AttendanceRecord
     {
-        return DB::transaction(function () use ($user, $latitude, $longitude, $accuracyMeters, $ip, $userAgent) {
+        try {
+            return DB::transaction(function () use ($user, $latitude, $longitude, $accuracyMeters, $ip, $userAgent) {
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
             $record = AttendanceRecord::query()
@@ -147,12 +213,50 @@ class AttendanceService
                 'clock_out_distance_meters' => $distance,
                 'clock_out_ip' => $ip,
                 'clock_out_user_agent' => $userAgent,
-                'duration_minutes' => max(0, (int) $record->clock_in_at->diffInMinutes($now)),
+                'duration_minutes' => max(0, (int) AttendanceRecord::utcTime($record->clock_in_at)->diffInMinutes($now)),
+                ...$this->endCalculations($now, AttendanceRecord::utcTime($record->expected_end_at)),
                 'flags' => array_values(array_unique($flags)) ?: null,
             ]);
 
-            return $record->fresh();
-        });
+            $record = $record->fresh();
+            $newFlags = array_values(array_unique($flags));
+
+            AttendanceEvent::log([
+                'user_id' => $user->id,
+                'actor_id' => $user->id,
+                'attendance_record_id' => $record->id,
+                'attendance_location_id' => $record->attendance_location_id,
+                'event_type' => AttendanceEvent::TYPE_CLOCK_OUT,
+                'result' => $newFlags ? AttendanceEvent::RESULT_FLAGGED : AttendanceEvent::RESULT_SUCCESS,
+                'reason' => $newFlags
+                    ? collect($newFlags)->map(fn (string $flag) => AttendanceRecord::FLAG_LABELS[$flag] ?? $flag)->implode('; ')
+                    : null,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'accuracy_meters' => $accuracyMeters,
+                'distance_meters' => $distance,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+            ]);
+
+            return $record;
+            });
+        } catch (ValidationException $exception) {
+            AttendanceEvent::log([
+                'user_id' => $user->id,
+                'actor_id' => $user->id,
+                'event_type' => AttendanceEvent::TYPE_CLOCK_OUT,
+                'result' => AttendanceEvent::RESULT_BLOCKED,
+                'reason' => collect($exception->errors())->flatten()->first(),
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'accuracy_meters' => $accuracyMeters,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+            ]);
+
+            throw $exception;
+        }
     }
 
     /**
@@ -186,17 +290,87 @@ class AttendanceService
                 'reason' => $reason,
             ]);
 
+            $attendanceDate = $clockIn->copy()->setTimezone(AttendanceRecord::TIMEZONE)->toDateString();
+            $expectedStart = $this->shiftExpectedToDate($record->expected_start_at, $attendanceDate);
+            $expectedEnd = $this->shiftExpectedToDate($record->expected_end_at, $attendanceDate);
+
             $record->update([
                 'clock_in_at' => $clockIn,
                 'clock_out_at' => $clockOut,
-                'attendance_date' => $clockIn->copy()->setTimezone(AttendanceRecord::TIMEZONE)->toDateString(),
+                'attendance_date' => $attendanceDate,
+                'expected_start_at' => $expectedStart,
+                'expected_end_at' => $expectedEnd,
                 'duration_minutes' => $clockOut
                     ? max(0, (int) $clockIn->diffInMinutes($clockOut))
                     : null,
+                ...$this->startCalculations($clockIn, $expectedStart, $record->late_grace_minutes ?? 0),
+                ...($clockOut
+                    ? $this->endCalculations($clockOut, $expectedEnd)
+                    : ['early_leave_minutes' => null, 'overtime_minutes' => null]),
+            ]);
+
+            AttendanceEvent::log([
+                'user_id' => $record->user_id,
+                'actor_id' => $actor->id,
+                'attendance_record_id' => $record->id,
+                'attendance_location_id' => $record->attendance_location_id,
+                'event_type' => AttendanceEvent::TYPE_CORRECTION,
+                'result' => AttendanceEvent::RESULT_SUCCESS,
+                'reason' => $reason,
             ]);
 
             return $record->fresh();
         });
+    }
+
+    /**
+     * Late is counted after the grace minutes snapshot. Early
+     * arrival is simply how long before the expected start the
+     * employee clocked in. Both are null on a non-working day.
+     *
+     * @return array{late_minutes: ?int, early_arrival_minutes: ?int}
+     */
+    private function startCalculations(CarbonInterface $clockIn, ?CarbonInterface $expectedStart, int $graceMinutes): array
+    {
+        if ($expectedStart === null) {
+            return ['late_minutes' => null, 'early_arrival_minutes' => null];
+        }
+
+        return [
+            'late_minutes' => max(0, (int) $expectedStart->copy()->addMinutes($graceMinutes)->diffInMinutes($clockIn, false)),
+            'early_arrival_minutes' => max(0, (int) $clockIn->diffInMinutes($expectedStart, false)),
+        ];
+    }
+
+    /**
+     * @return array{early_leave_minutes: ?int, overtime_minutes: ?int}
+     */
+    private function endCalculations(CarbonInterface $clockOut, ?CarbonInterface $expectedEnd): array
+    {
+        if ($expectedEnd === null) {
+            return ['early_leave_minutes' => null, 'overtime_minutes' => null];
+        }
+
+        return [
+            'early_leave_minutes' => max(0, (int) $clockOut->diffInMinutes($expectedEnd, false)),
+            'overtime_minutes' => max(0, (int) $expectedEnd->diffInMinutes($clockOut, false)),
+        ];
+    }
+
+    /**
+     * Keep the snapshot expected wall time, moved to the corrected
+     * attendance date, so a correction never picks up a newer
+     * schedule.
+     */
+    private function shiftExpectedToDate(?CarbonInterface $expected, string $attendanceDate): ?Carbon
+    {
+        if ($expected === null) {
+            return null;
+        }
+
+        $wallTime = AttendanceRecord::shopTime($expected)->format('H:i');
+
+        return Carbon::parse($attendanceDate.' '.$wallTime, AttendanceRecord::TIMEZONE)->utc();
     }
 
     /**

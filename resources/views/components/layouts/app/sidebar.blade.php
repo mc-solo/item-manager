@@ -32,10 +32,14 @@
                     @can('view-all-attendance')
                     <flux:navlist.item icon="clipboard-document-list" :href="route('admin.attendance.index')"
                         :current="request()->routeIs('admin.attendance.index', 'admin.attendance.export')" wire:navigate>{{ __('Attendance report') }}</flux:navlist.item>
+                    <flux:navlist.item icon="list-bullet" :href="route('admin.attendance.events.index')"
+                        :current="request()->routeIs('admin.attendance.events.*')" wire:navigate>{{ __('Attendance events') }}</flux:navlist.item>
                     @endcan
                     @can('manage-attendance')
                     <flux:navlist.item icon="map-pin" :href="route('admin.attendance.locations.index')"
                         :current="request()->routeIs('admin.attendance.locations.*')" wire:navigate>{{ __('Attendance locations') }}</flux:navlist.item>
+                    <flux:navlist.item icon="calendar-days" :href="route('admin.attendance.schedule.index')"
+                        :current="request()->routeIs('admin.attendance.schedule.*')" wire:navigate>{{ __('Attendance schedule') }}</flux:navlist.item>
                     @endcan
                 </flux:navlist.group>
                 @endif

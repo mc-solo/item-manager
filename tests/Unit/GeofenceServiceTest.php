@@ -14,8 +14,8 @@ test('haversine distance is close to the known value for one degree of latitude'
 test('accuracy allowance is capped', function () {
     $service = new GeofenceService;
 
-    expect($service->effectiveDistanceMeters(250, 500))->toBe(150.0)
-        ->and($service->effectiveDistanceMeters(80, 100))->toBe(0.0)
+    expect($service->effectiveDistanceMeters(250, 500))->toBe(220.0)
+        ->and($service->effectiveDistanceMeters(80, 100))->toBe(50.0)
         ->and($service->effectiveDistanceMeters(80, null))->toBe(80.0);
 });
 

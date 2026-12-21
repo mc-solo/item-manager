@@ -7,42 +7,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function attendanceAdmin(array $attributes = []): User
-{
-    return User::factory()->create(array_merge([
-        'name' => 'Admin User',
-        'role' => User::ROLE_ADMIN,
-    ], $attributes));
-}
-
-function attendanceEmployee(array $attributes = []): User
-{
-    return User::factory()->create(array_merge([
-        'name' => 'Employee One',
-        'role' => User::ROLE_RECEPTION,
-    ], $attributes));
-}
-
-function attendanceLocation(array $attributes = []): AttendanceLocation
-{
-    return AttendanceLocation::create(array_merge([
-        'name' => 'Main workplace',
-        'latitude' => 9.0,
-        'longitude' => 38.75,
-        'radius_meters' => 100,
-        'is_active' => true,
-    ], $attributes));
-}
-
-function attendanceInsidePayload(array $overrides = []): array
-{
-    return array_merge([
-        'latitude' => 9.0,
-        'longitude' => 38.75,
-        'accuracy_meters' => 10,
-    ], $overrides);
-}
-
 test('guests are redirected to login', function () {
     $this->get('/attendance')->assertRedirect('/login');
     $this->get('/admin/attendance')->assertRedirect('/login');
@@ -91,10 +55,11 @@ test('gps accuracy allowance helps indoors but is capped', function () {
     $employee = attendanceEmployee();
     attendanceLocation();
 
-    // About 150m away with 60m accuracy: effective 90m, inside 100m.
+    // About 120m away with 60m accuracy: allowance caps at 30m,
+    // effective 90m, inside the 100m test radius.
     $this->actingAs($employee)
         ->post('/attendance/clock-in', attendanceInsidePayload([
-            'latitude' => 9.00135,
+            'latitude' => 9.00108,
             'accuracy_meters' => 60,
         ]))
         ->assertSessionHasNoErrors();
@@ -103,8 +68,8 @@ test('gps accuracy allowance helps indoors but is capped', function () {
 
     $other = attendanceEmployee(['name' => 'Employee Two']);
 
-    // About 250m away with 500m accuracy: allowance caps at 100m,
-    // effective 150m, still outside.
+    // About 250m away with 500m accuracy: allowance caps at 30m,
+    // effective 220m, still outside.
     $this->actingAs($other)
         ->post('/attendance/clock-in', attendanceInsidePayload([
             'latitude' => 9.00225,

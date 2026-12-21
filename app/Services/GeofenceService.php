@@ -17,7 +17,7 @@ class GeofenceService
      * many meters, so a very inaccurate reading cannot pull a far
      * away clock in inside the fence.
      */
-    public const MAX_ACCURACY_ALLOWANCE_METERS = 100.0;
+    public const MAX_ACCURACY_ALLOWANCE_METERS = 30.0;
 
     /** Above this reported accuracy a record is flagged for review. */
     public const POOR_ACCURACY_METERS = 100.0;

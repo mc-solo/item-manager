@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AttendanceLocation;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Services\AttendanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,8 @@ class AttendanceController extends Controller
             ->get();
 
         $locations = AttendanceLocation::active()->orderBy('name')->get();
+        $setting = AttendanceSetting::current();
+        $isWorkingDay = $setting->isWorkingDay(now(AttendanceRecord::TIMEZONE));
 
         return view('attendance.index', compact(
             'openRecord',
@@ -44,6 +47,8 @@ class AttendanceController extends Controller
             'recentRecords',
             'locations',
             'today',
+            'setting',
+            'isWorkingDay',
         ));
     }
 

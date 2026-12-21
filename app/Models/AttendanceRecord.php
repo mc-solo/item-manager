@@ -22,12 +22,15 @@ class AttendanceRecord extends Model
 
     public const FLAG_MISSING_CLOCK_OUT_LOCATION = 'missing_clock_out_location';
 
+    public const FLAG_NON_WORKING_DAY = 'non_working_day';
+
     public const FLAG_LABELS = [
         self::FLAG_POOR_ACCURACY => 'Poor GPS accuracy',
         self::FLAG_OUTSIDE_CLOCK_OUT => 'Clocked out outside the area',
         self::FLAG_REPEATED_COORDINATES => 'Same coordinates as previous record',
         self::FLAG_DEVICE_CHANGE => 'Device changed',
         self::FLAG_MISSING_CLOCK_OUT_LOCATION => 'No location on clock out',
+        self::FLAG_NON_WORKING_DAY => 'Clocked in on a non-working day',
     ];
 
     protected $fillable = [
@@ -49,6 +52,14 @@ class AttendanceRecord extends Model
         'clock_out_ip',
         'clock_out_user_agent',
         'duration_minutes',
+        'is_working_day',
+        'expected_start_at',
+        'expected_end_at',
+        'late_grace_minutes',
+        'late_minutes',
+        'early_arrival_minutes',
+        'early_leave_minutes',
+        'overtime_minutes',
         'flags',
     ];
 
@@ -67,6 +78,14 @@ class AttendanceRecord extends Model
             'clock_out_accuracy_meters' => 'float',
             'clock_out_distance_meters' => 'float',
             'duration_minutes' => 'integer',
+            'is_working_day' => 'boolean',
+            'expected_start_at' => 'datetime',
+            'expected_end_at' => 'datetime',
+            'late_grace_minutes' => 'integer',
+            'late_minutes' => 'integer',
+            'early_arrival_minutes' => 'integer',
+            'early_leave_minutes' => 'integer',
+            'overtime_minutes' => 'integer',
             'flags' => 'array',
         ];
     }
@@ -110,9 +129,21 @@ class AttendanceRecord extends Model
         return ! empty($this->flags);
     }
 
+    /**
+     * Timestamps are stored as UTC wall times. Re-read the wall
+     * time as UTC explicitly so display never depends on the
+     * timezone of the Carbon instance Eloquent hands back.
+     */
+    public static function utcTime(?CarbonInterface $time): ?CarbonInterface
+    {
+        return $time
+            ? \Carbon\Carbon::parse($time->format('Y-m-d H:i:s'), 'UTC')
+            : null;
+    }
+
     public static function shopTime(?CarbonInterface $time): ?CarbonInterface
     {
-        return $time?->copy()->setTimezone(self::TIMEZONE);
+        return self::utcTime($time)?->setTimezone(self::TIMEZONE);
     }
 
     public function clockInShopTime(): ?CarbonInterface
@@ -125,6 +156,16 @@ class AttendanceRecord extends Model
         return self::shopTime($this->clock_out_at);
     }
 
+    public function expectedStartShopTime(): ?CarbonInterface
+    {
+        return self::shopTime($this->expected_start_at);
+    }
+
+    public function expectedEndShopTime(): ?CarbonInterface
+    {
+        return self::shopTime($this->expected_end_at);
+    }
+
     /** Worked time so far, or the final duration once clocked out. */
     public function workedMinutes(): int
     {
@@ -132,7 +173,7 @@ class AttendanceRecord extends Model
             return $this->duration_minutes;
         }
 
-        return max(0, (int) $this->clock_in_at->diffInMinutes(now()));
+        return max(0, (int) self::utcTime($this->clock_in_at)->diffInMinutes(now()));
     }
 
     public static function formatMinutes(?int $minutes): string

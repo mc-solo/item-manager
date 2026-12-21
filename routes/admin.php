@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\AttendanceController;
+use App\Http\Controllers\Admin\AttendanceEventController;
 use App\Http\Controllers\Admin\AttendanceLocationController;
+use App\Http\Controllers\Admin\AttendanceScheduleController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,7 @@ Route::middleware(['auth', 'can:manage-permissions'])->group(function () {
 Route::middleware(['auth', 'can:view-all-attendance'])->group(function () {
     Route::get('admin/attendance', [AttendanceController::class, 'index'])->name('admin.attendance.index');
     Route::get('admin/attendance/export', [AttendanceController::class, 'export'])->name('admin.attendance.export');
+    Route::get('admin/attendance/events', [AttendanceEventController::class, 'index'])->name('admin.attendance.events.index');
 });
 
 // Managing locations and correcting records needs the separate
@@ -41,4 +44,6 @@ Route::middleware(['auth', 'can:manage-attendance'])->group(function () {
     Route::put('admin/attendance/locations/{location}', [AttendanceLocationController::class, 'update'])->name('admin.attendance.locations.update');
     Route::patch('admin/attendance/locations/{location}/toggle', [AttendanceLocationController::class, 'toggle'])->name('admin.attendance.locations.toggle');
     Route::put('admin/attendance/records/{record}/correction', [AttendanceController::class, 'correct'])->name('admin.attendance.records.correct');
+    Route::get('admin/attendance/schedule', [AttendanceScheduleController::class, 'index'])->name('admin.attendance.schedule.index');
+    Route::put('admin/attendance/schedule', [AttendanceScheduleController::class, 'update'])->name('admin.attendance.schedule.update');
 });
