@@ -25,6 +25,12 @@ How to keep this updated:
 
 ### Added
 
+- Location based attendance. Employees clock in and out from their
+  own account, and clock in only works inside an approved location
+  area set by admin. Admin gets an attendance report with filters,
+  CSV export, flagged records and corrections with an audit trail.
+  See `docs/ATTENDANCE.md`.
+
 - Sidebar footer shows the app version, read from the `VERSION` file so it
   updates automatically on the next version bump.
 - Updates page at `/updates`, opened from the version link in the sidebar.

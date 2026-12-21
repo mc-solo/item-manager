@@ -6,6 +6,7 @@ use App\Livewire\Settings\Profile;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Device\DeviceController;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\UpdateLogController;
 
 Route::redirect('/', '/login')->name('home');
@@ -22,6 +23,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/appearance', Appearance::class)->name('settings.appearance');
 
     Route::get('updates', [UpdateLogController::class, 'index'])->name('updates.index');
+
+    // Attendance: own clock in/out only, gated by the
+    // use_attendance permission toggle.
+    Route::middleware('can:use-attendance')->group(function () {
+        Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance/clock-in', [AttendanceController::class, 'clockIn'])->name('attendance.clock-in');
+        Route::post('attendance/clock-out', [AttendanceController::class, 'clockOut'])->name('attendance.clock-out');
+    });
 
     // Devices routes moved to device.php
 });

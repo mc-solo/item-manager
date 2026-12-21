@@ -34,5 +34,12 @@ class AppServiceProvider extends ServiceProvider
         // Changing the permission toggles themselves, separate from
         // managing users, so the two can be handed out separately.
         Gate::define('manage-permissions', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_PERMISSIONS));
+
+        // Attendance: own clock in/out, the admin report, and
+        // managing locations or correcting records are separate
+        // toggles so they can be handed out separately.
+        Gate::define('use-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_USE_ATTENDANCE));
+        Gate::define('view-all-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_VIEW_ALL_ATTENDANCE));
+        Gate::define('manage-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_ATTENDANCE));
     }
 }
