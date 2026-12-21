@@ -1,6 +1,6 @@
 # Item Management System
 
-**Current version: v1.0.0** (see [`CHANGELOG.md`](CHANGELOG.md) for what
+**Current version: v1.1.0** (see [`CHANGELOG.md`](CHANGELOG.md) for what
 changed in each version)
 
 Hey Miki and Mesi

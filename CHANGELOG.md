@@ -23,6 +23,8 @@ How to keep this updated:
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
 ### Added
 
 - Location based attendance. Employees clock in and out from their

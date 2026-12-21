@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Item Manager API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     REST API v1 for the Item Manager shop app (device repairs, order
     numbers TPB-xxxxx). Backend for the Flutter mobile front end. The API
