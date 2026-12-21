@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -14,8 +15,9 @@ use Illuminate\View\View;
  */
 class UpdateLogController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        abort_unless($request->user()?->isAdmin(), 403);
         $version = file_exists(base_path('VERSION'))
             ? trim(file_get_contents(base_path('VERSION')))
             : null;

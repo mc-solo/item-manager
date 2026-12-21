@@ -23,6 +23,11 @@ How to keep this updated:
 
 ## [Unreleased]
 
+### Changed
+
+- The changelog Updates page and sidebar version link are now visible
+  to admin users only. Non-admin users get 403 on `/updates`.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
