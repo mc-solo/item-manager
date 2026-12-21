@@ -130,7 +130,7 @@ test('late record renders red late flag in admin table and on-time does not', fu
     $this->actingAs($admin)->get('/admin/attendance')
         ->assertOk()
         ->assertSee('Late 24m')
-        ->assertSee('bg-red-600', false)
+        ->assertSee('att-badge-late', false)
         ->assertSee('On time')
         ->assertSee('08:30 to 18:30');
 
@@ -148,5 +148,5 @@ test('late record renders red late flag in admin table and on-time does not', fu
     $this->actingAs($late)->get('/attendance')
         ->assertOk()
         ->assertSee('Late 24m')
-        ->assertSee('bg-red-600', false);
+        ->assertSee('att-badge-late', false);
 });

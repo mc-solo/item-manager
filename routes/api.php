@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminAttendanceController;
+use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
@@ -32,5 +34,21 @@ Route::prefix('v1')->group(function () {
         Route::get('/quick-orders', [QuickOrderController::class, 'index']);
         Route::post('/quick-orders', [QuickOrderController::class, 'store']);
         Route::delete('/quick-orders/{quickOrder}', [QuickOrderController::class, 'destroy']);
+
+        // Attendance: own clock in/out (use_attendance), the admin
+        // report and events (view_all_attendance), and locations,
+        // schedule and corrections (manage_attendance for writes).
+        // CSV export stays web-only.
+        Route::get('/attendance', [AttendanceController::class, 'index']);
+        Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn']);
+        Route::post('/attendance/clock-out', [AttendanceController::class, 'clockOut']);
+        Route::get('/admin/attendance', [AdminAttendanceController::class, 'index']);
+        Route::get('/admin/attendance/events', [AdminAttendanceController::class, 'events']);
+        Route::get('/admin/attendance/locations', [AdminAttendanceController::class, 'locations']);
+        Route::post('/admin/attendance/locations', [AdminAttendanceController::class, 'storeLocation']);
+        Route::match(['put', 'patch'], '/admin/attendance/locations/{location}', [AdminAttendanceController::class, 'updateLocation']);
+        Route::get('/admin/attendance/schedule', [AdminAttendanceController::class, 'schedule']);
+        Route::put('/admin/attendance/schedule', [AdminAttendanceController::class, 'updateSchedule']);
+        Route::match(['put', 'post'], '/admin/attendance/records/{record}/correction', [AdminAttendanceController::class, 'correct']);
     });
 });

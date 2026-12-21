@@ -1,6 +1,10 @@
 # Attendance
 
-Location based attendance for employees, inside the web app.
+Location based attendance for employees, in the web app and in the
+`/api/v1` API. The web attendance pages are mobile-clean: clock in
+and out, history, the admin report, events, locations and schedule
+all stay usable on a phone screen, with no sideways scrolling of
+the main content.
 
 ## How it works
 
@@ -35,9 +39,9 @@ Attendance uses the existing per-user permission toggles:
 
 | Toggle | Default | Allows |
 | --- | --- | --- |
-| Use attendance | Every role | Own clock in/out and own history |
-| View all attendance | Admin | Admin report and CSV export |
-| Manage attendance | Admin | Locations and record corrections |
+| Use attendance (`use_attendance`) | Every role | Own clock in/out and own history |
+| View all attendance (`view_all_attendance`) | Admin | Admin report, event log, CSV export, and reading locations and schedule |
+| Manage attendance (`manage_attendance`) | Admin | Locations, schedule and record corrections, and reading locations and schedule |
 
 Employees only ever see their own records. Admin corrections need
 a reason and write an audit record with the original and corrected
@@ -73,6 +77,41 @@ location changes and schedule changes. Each event stores time,
 employee, actor, result, reason, location, distance, GPS
 accuracy, IP address and device user agent. The event log is
 admin only.
+
+## API
+
+The same attendance is available over the `/api/v1` API with Sanctum
+bearer token auth, through the same shared service as the web, so
+geofence, duplicate, flag, event log and correction rules are
+identical. Full request and response detail is in
+[`API.md`](API.md), the OpenAPI spec and the Postman collection.
+
+Employee endpoints need `use_attendance`:
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/attendance` | Today status, schedule, active locations and own history |
+| POST | `/api/v1/attendance/clock-in` | Clock in with latitude, longitude and accuracy (`201`) |
+| POST | `/api/v1/attendance/clock-out` | Clock out, location evidence optional and flagged when missing or outside |
+
+Admin endpoints:
+
+| Method | Path | Permission | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/attendance` | `view_all_attendance` | Today summary, absent list and filtered records |
+| GET | `/api/v1/admin/attendance/events` | `view_all_attendance` | Audit event log |
+| GET | `/api/v1/admin/attendance/locations` | `view_all_attendance` or `manage_attendance` | All locations |
+| POST | `/api/v1/admin/attendance/locations` | `manage_attendance` | Add a location (radius defaults to 50m, active by default) |
+| PUT or PATCH | `/api/v1/admin/attendance/locations/{location}` | `manage_attendance` | Partial update, including activating or deactivating |
+| GET | `/api/v1/admin/attendance/schedule` | `view_all_attendance` or `manage_attendance` | Current schedule |
+| PUT | `/api/v1/admin/attendance/schedule` | `manage_attendance` | Replace the schedule |
+| PUT or POST | `/api/v1/admin/attendance/records/{record}/correction` | `manage_attendance` | Correct a record, reason required, audit row written |
+
+Employee API responses never include IP address or user agent.
+Admin record and event responses include that evidence, plus the
+correction audit rows on records. Times come back both as ISO 8601
+UTC and as shop-local 24-hour times, with late minutes and flags.
+CSV export is web-only; there is no API export endpoint.
 
 ## Deploy note
 

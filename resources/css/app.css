@@ -64,3 +64,137 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/*
+ * Attendance pages: shared mobile-clean primitives.
+ * Monochrome surfaces, red only for late/blocked, restrained green
+ * for on-time/success. Every control is at least 44px tall so phone
+ * touch targets stay comfortable, and inputs use 16px text on small
+ * screens so mobile browsers do not zoom on focus.
+ */
+@layer components {
+    .att-page {
+        @apply mx-auto w-full min-w-0 px-4 py-5 sm:p-6;
+    }
+
+    .att-title {
+        @apply text-xl font-bold break-words text-neutral-900 sm:text-2xl dark:text-neutral-100;
+    }
+
+    .att-subtitle {
+        @apply mt-1 text-sm leading-relaxed break-words text-neutral-500 dark:text-neutral-400;
+    }
+
+    .att-card {
+        @apply min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5 dark:border-neutral-700 dark:bg-neutral-900;
+    }
+
+    .att-label {
+        @apply mb-1 block text-[13px] font-medium text-neutral-700 dark:text-neutral-200;
+    }
+
+    .att-input {
+        @apply block min-h-11 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 sm:text-sm dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100;
+    }
+
+    .att-btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-nowrap transition-colors;
+    }
+
+    .att-btn-primary {
+        @apply bg-neutral-900 text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200;
+    }
+
+    .att-btn-secondary {
+        @apply border border-neutral-300 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800;
+    }
+
+    .att-chip {
+        @apply inline-flex max-w-full items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 text-[13px] font-medium break-words text-neutral-700 dark:border-neutral-700 dark:text-neutral-200;
+    }
+
+    .att-badge {
+        @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
+    }
+
+    .att-badge-late {
+        @apply bg-red-600 font-bold text-white;
+    }
+
+    .att-badge-ontime {
+        @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300;
+    }
+
+    .att-badge-flag {
+        @apply bg-neutral-200 font-medium text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100;
+    }
+
+    .att-badge-muted {
+        @apply border border-neutral-300 font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200;
+    }
+
+    .att-alert {
+        @apply mb-4 rounded-lg border px-3 py-3 text-sm leading-relaxed break-words;
+    }
+
+    .att-alert-neutral {
+        @apply border-neutral-300 bg-neutral-100 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100;
+    }
+
+    .att-alert-error {
+        @apply border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200;
+    }
+
+    .att-alert-success {
+        @apply border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200;
+    }
+
+    /* Collapsible filter / correction headers: full-width 44px rows. */
+    .att-summary {
+        @apply flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-900 select-none dark:text-neutral-100;
+    }
+
+    .att-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .att-summary .att-chevron {
+        @apply shrink-0 text-neutral-400 transition-transform;
+    }
+
+    details[open] > .att-summary .att-chevron {
+        transform: rotate(180deg);
+    }
+
+    /* Small label/value pair used inside phone record cards. */
+    .att-stat-label {
+        @apply text-[11px] font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400;
+    }
+
+    .att-stat-value {
+        @apply mt-0.5 text-[13px] font-semibold break-words sm:text-sm text-neutral-900 tabular-nums dark:text-neutral-100;
+    }
+
+    /* Keep Laravel pagination inside the phone viewport. */
+    .att-pagination {
+        @apply mt-4 min-w-0 overflow-x-auto pb-1;
+    }
+
+    .att-pagination nav {
+        @apply flex min-w-0 flex-wrap items-center gap-2;
+    }
+}
+
+/* Leaflet map on the locations page: bigger zoom touch targets and an
+   attribution line that cannot push the phone layout sideways. */
+#attendance-map .leaflet-bar a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+}
+
+#attendance-map .leaflet-control-attribution {
+    max-width: 100%;
+    font-size: 10px;
+    white-space: normal;
+}

@@ -1,31 +1,35 @@
 @component('components.layouts.app')
 @section('title', __('Attendance report'))
 
-<div class="mx-auto max-w-6xl p-4 sm:p-6">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h1 class="mb-2 text-2xl font-bold text-neutral-900 dark:text-neutral-100">Attendance report</h1>
-            <p class="text-sm text-neutral-500">
-                Today and history for every employee. Schedule: {{ $setting->scheduleLabel() }},
-                late grace {{ $setting->late_grace_minutes }} minutes. All times are 24-hour format.
-                Salary and break rules are not applied.
-            </p>
+@php
+    $hasActiveFilters = collect($filters ?? [])->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty();
+@endphp
+
+<div class="att-page max-w-6xl">
+    <div class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h1 class="att-title">Attendance report</h1>
+            <a href="{{ route('admin.attendance.export', request()->query()) }}"
+                class="att-btn att-btn-secondary shrink-0 px-3">
+                Export CSV
+            </a>
         </div>
-        <a href="{{ route('admin.attendance.export', request()->query()) }}"
-            class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">
-            Export CSV
-        </a>
+        <p class="att-subtitle">
+            Today and history for every employee. Schedule: {{ $setting->scheduleLabel() }},
+            late grace {{ $setting->late_grace_minutes }} minutes. All times are 24-hour format.
+            Salary and break rules are not applied.
+        </p>
     </div>
 
     @if (session('success'))
-        <div class="mb-4 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">{{ session('success') }}</div>
+        <div class="att-alert att-alert-success">{{ session('success') }}</div>
     @endif
     @if ($errors->any())
-        <div class="mb-4 rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900">{{ $errors->first() }}</div>
+        <div class="att-alert att-alert-error">{{ $errors->first() }}</div>
     @endif
 
     @if (! $hasActiveLocation)
-        <div class="mb-6 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
+        <div class="att-alert att-alert-neutral">
             No active attendance location yet, so employees cannot clock in.
             @can('manage-attendance')
                 <a href="{{ route('admin.attendance.locations.index') }}" class="font-semibold underline">Set up a location</a>
@@ -34,12 +38,12 @@
     @endif
 
     @if (! $isWorkingDay)
-        <div class="mb-6 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
+        <div class="att-alert att-alert-neutral">
             Today is a non-working day. Clock ins today are flagged for review, and nobody counts as absent.
         </div>
     @endif
 
-    <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
+    <div class="mb-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
         @foreach ([
             'Expected today' => $summary['expected'],
             'Clocked in now' => $summary['clocked_in'],
@@ -48,223 +52,279 @@
             'Late today' => $summary['late'],
             'Flagged today' => $summary['flagged'],
         ] as $label => $value)
-            <div class="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-                <p class="text-xs text-neutral-500">{{ $label }}</p>
-                <p class="mt-1 text-2xl font-bold {{ $label === 'Late today' && $value > 0 ? 'text-red-600 dark:text-red-400' : 'text-neutral-900 dark:text-neutral-100' }}">{{ $value }}</p>
+            <div class="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+                <p class="text-[11px] leading-tight font-medium text-neutral-500 dark:text-neutral-400">{{ $label }}</p>
+                <p class="mt-1 text-xl font-bold tabular-nums sm:text-2xl {{ $label === 'Late today' && $value > 0 ? 'text-red-600 dark:text-red-400' : 'text-neutral-900 dark:text-neutral-100' }}">{{ $value }}</p>
             </div>
         @endforeach
     </div>
 
     @if ($isWorkingDay && $absentToday->isNotEmpty())
-        <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-            <h2 class="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Absent / not yet in today</h2>
-            <p class="text-sm text-neutral-500">{{ $absentToday->pluck('name')->implode(', ') }}</p>
+        <div class="att-card mb-4 p-3 sm:p-4">
+            <h2 class="mb-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Absent / not yet in today</h2>
+            <p class="text-sm leading-relaxed break-words text-neutral-500 dark:text-neutral-400">{{ $absentToday->pluck('name')->implode(', ') }}</p>
         </div>
     @endif
 
     @if ($absentForDate !== null)
-        <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-            <h2 class="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Absent on {{ $absentDate }}</h2>
+        <div class="att-card mb-4 p-3 sm:p-4">
+            <h2 class="mb-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Absent on {{ $absentDate }}</h2>
             @if ($absentForDate->isEmpty())
-                <p class="text-sm text-neutral-500">Nobody absent, or it was a non-working day. Past absence uses the current schedule as the best available basis.</p>
+                <p class="text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">Nobody absent, or it was a non-working day. Past absence uses the current schedule as the best available basis.</p>
             @else
-                <p class="text-sm text-neutral-500">{{ $absentForDate->pluck('name')->implode(', ') }}</p>
-                <p class="mt-1 text-xs text-neutral-500">Past absence uses the current schedule as the best available basis.</p>
+                <p class="text-sm leading-relaxed break-words text-neutral-500 dark:text-neutral-400">{{ $absentForDate->pluck('name')->implode(', ') }}</p>
+                <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Past absence uses the current schedule as the best available basis.</p>
             @endif
         </div>
     @endif
 
-    <form method="GET" action="{{ route('admin.attendance.index') }}"
-        class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6 dark:border-neutral-700 dark:bg-neutral-900">
-        <div>
-            <label for="user_id" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Employee</label>
-            <select name="user_id" id="user_id" class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                <option value="">All employees</option>
-                @foreach ($users as $filterUser)
-                    <option value="{{ $filterUser->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $filterUser->id)>{{ $filterUser->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="role" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Role</label>
-            <select name="role" id="role" class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                <option value="">All roles</option>
-                @foreach (\App\Models\User::ROLES as $role)
-                    <option value="{{ $role }}" @selected(($filters['role'] ?? '') === $role)>{{ \App\Models\User::roleLabel($role) }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="date_from" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">From</label>
-            <input type="date" name="date_from" id="date_from" value="{{ $filters['date_from'] ?? '' }}"
-                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-        </div>
-        <div>
-            <label for="date_to" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">To</label>
-            <input type="date" name="date_to" id="date_to" value="{{ $filters['date_to'] ?? '' }}"
-                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-        </div>
-        <div>
-            <label for="status" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Status</label>
-            <select name="status" id="status" class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                <option value="">All</option>
-                <option value="open" @selected(($filters['status'] ?? '') === 'open')>Clocked in</option>
-                <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Clocked out</option>
-                <option value="flagged" @selected(($filters['status'] ?? '') === 'flagged')>Flagged</option>
-                <option value="late" @selected(($filters['status'] ?? '') === 'late')>Late</option>
-            </select>
-        </div>
-        <div class="flex items-end gap-2">
-            <button type="submit" class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">Filter</button>
-            <a href="{{ route('admin.attendance.index') }}" class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">Reset</a>
-        </div>
-    </form>
+    <details class="att-card mb-4 p-0" data-att-filters @if ($hasActiveFilters) open @endif>
+        <summary class="att-summary px-4">
+            <span>
+                Filters
+                @if ($hasActiveFilters)
+                    <span class="att-badge att-badge-muted ml-1">Active</span>
+                @endif
+            </span>
+            <span class="att-chevron" aria-hidden="true">&#9662;</span>
+        </summary>
+        <form method="GET" action="{{ route('admin.attendance.index') }}"
+            class="grid grid-cols-2 gap-3 px-4 pb-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div class="col-span-2 min-w-0 lg:col-span-1">
+                <label for="user_id" class="att-label">Employee</label>
+                <select name="user_id" id="user_id" class="att-input">
+                    <option value="">All employees</option>
+                    @foreach ($users as $filterUser)
+                        <option value="{{ $filterUser->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $filterUser->id)>{{ $filterUser->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="role" class="att-label">Role</label>
+                <select name="role" id="role" class="att-input">
+                    <option value="">All roles</option>
+                    @foreach (\App\Models\User::ROLES as $role)
+                        <option value="{{ $role }}" @selected(($filters['role'] ?? '') === $role)>{{ \App\Models\User::roleLabel($role) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="status" class="att-label">Status</label>
+                <select name="status" id="status" class="att-input">
+                    <option value="">All</option>
+                    <option value="open" @selected(($filters['status'] ?? '') === 'open')>Clocked in</option>
+                    <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Clocked out</option>
+                    <option value="flagged" @selected(($filters['status'] ?? '') === 'flagged')>Flagged</option>
+                    <option value="late" @selected(($filters['status'] ?? '') === 'late')>Late</option>
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="date_from" class="att-label">From</label>
+                <input type="date" name="date_from" id="date_from" value="{{ $filters['date_from'] ?? '' }}"
+                    class="att-input px-1.5 text-sm sm:px-2">
+            </div>
+            <div class="min-w-0">
+                <label for="date_to" class="att-label">To</label>
+                <input type="date" name="date_to" id="date_to" value="{{ $filters['date_to'] ?? '' }}"
+                    class="att-input px-1.5 text-sm sm:px-2">
+            </div>
+            <div class="col-span-2 grid grid-cols-2 gap-2 lg:col-span-1 lg:flex lg:items-end">
+                <button type="submit" class="att-btn att-btn-primary w-full lg:w-auto">Filter</button>
+                <a href="{{ route('admin.attendance.index') }}" class="att-btn att-btn-secondary w-full lg:w-auto">Reset</a>
+            </div>
+        </form>
+    </details>
 
-    <div class="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900" style="max-height: 75vh;">
-        <table class="w-full min-w-[1180px] text-left text-sm">
-            <thead class="sticky top-0 bg-white dark:bg-neutral-900" style="z-index: 20;">
-                <tr class="border-b border-neutral-200 text-xs text-neutral-500 dark:border-neutral-700">
-                    <th class="sticky left-0 bg-white px-4 py-3 font-medium dark:bg-neutral-900" style="z-index: 30;">Employee</th>
-                    <th class="px-4 py-3 font-medium">Date</th>
-                    <th class="px-4 py-3 font-medium">Expected</th>
-                    <th class="px-4 py-3 font-medium">Clock in</th>
-                    <th class="px-4 py-3 font-medium">Clock out</th>
-                    <th class="px-4 py-3 font-medium">Worked</th>
-                    <th class="px-4 py-3 font-medium">Late</th>
-                    <th class="px-4 py-3 font-medium">Early leave</th>
-                    <th class="px-4 py-3 font-medium">Overtime</th>
-                    <th class="px-4 py-3 font-medium">Location</th>
-                    <th class="px-4 py-3 font-medium">Distance / GPS accuracy</th>
-                    <th class="px-4 py-3 font-medium">Status / flags</th>
+    {{-- Phone: one clean card per record, no horizontal scrolling. --}}
+    <div class="grid gap-3 lg:hidden">
+        @forelse ($records as $record)
+            <article class="att-card p-3.5">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <div class="min-w-0">
+                        <p class="font-semibold break-words text-neutral-900 dark:text-neutral-100">{{ $record->user?->name }}</p>
+                        <p class="text-xs break-words text-neutral-500 dark:text-neutral-400">{{ $record->user ? \App\Models\User::roleLabel($record->user->role) : '' }}</p>
+                    </div>
+                    @if (($record->late_minutes ?? 0) > 0)
+                        <span class="att-badge att-badge-late shrink-0">Late {{ $record->late_minutes }}m</span>
+                    @elseif ($record->is_working_day)
+                        <span class="att-badge att-badge-ontime shrink-0">On time</span>
+                    @endif
+                </div>
+
+                <p class="mt-2 text-[13px] text-neutral-500 tabular-nums dark:text-neutral-400">
+                    {{ $record->attendance_date->format('D, Y-m-d') }}
+                    &middot;
+                    @if ($record->is_working_day === false)
+                        Non-working day
+                    @else
+                        expected {{ $record->expectedStartShopTime()?->format('H:i') }} to {{ $record->expectedEndShopTime()?->format('H:i') }}
+                    @endif
+                </p>
+
+                <dl class="mt-3 grid grid-cols-3 gap-2">
+                    <div class="min-w-0 rounded-lg bg-neutral-50 p-1.5 sm:p-2 dark:bg-neutral-800">
+                        <dt class="att-stat-label">Clock in</dt>
+                        <dd class="att-stat-value {{ ($record->late_minutes ?? 0) > 0 ? 'text-red-700 dark:text-red-300' : '' }}">{{ $record->clockInShopTime()->format('H:i') }}</dd>
+                    </div>
+                    <div class="min-w-0 rounded-lg bg-neutral-50 p-1.5 sm:p-2 dark:bg-neutral-800">
+                        <dt class="att-stat-label">Clock out</dt>
+                        <dd class="att-stat-value">{{ $record->clock_out_at ? $record->clockOutShopTime()->format('H:i') : 'Clocked in' }}</dd>
+                    </div>
+                    <div class="min-w-0 rounded-lg bg-neutral-50 p-1.5 sm:p-2 dark:bg-neutral-800">
+                        <dt class="att-stat-label">Worked</dt>
+                        <dd class="att-stat-value">{{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}</dd>
+                    </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Late</dt>
+                        <dd class="att-stat-value {{ ($record->late_minutes ?? 0) > 0 ? 'text-red-700 dark:text-red-300' : '' }}">{{ $record->late_minutes !== null ? $record->late_minutes.'m' : '-' }}</dd>
+                    </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Early leave</dt>
+                        <dd class="att-stat-value">{{ $record->early_leave_minutes !== null ? $record->early_leave_minutes.'m' : '-' }}</dd>
+                    </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Overtime</dt>
+                        <dd class="att-stat-value">{{ $record->overtime_minutes !== null ? $record->overtime_minutes.'m' : '-' }}</dd>
+                    </div>
+                </dl>
+
+                <div class="mt-3 grid gap-1 text-[13px] leading-relaxed break-words text-neutral-500 tabular-nums dark:text-neutral-400">
+                    <p><span class="font-medium text-neutral-700 dark:text-neutral-200">Location:</span> {{ $record->location?->name ?? '-' }}</p>
+                    <p>
+                        Distance / GPS accuracy &middot;
+                        in {{ $record->clock_in_distance_meters !== null ? round($record->clock_in_distance_meters).'m' : '-' }}
+                        / {{ $record->clock_in_accuracy_meters !== null ? round($record->clock_in_accuracy_meters).'m' : '-' }},
+                        out {{ $record->clock_out_distance_meters !== null ? round($record->clock_out_distance_meters).'m' : '-' }}
+                        / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}
+                    </p>
+                </div>
+
+                @if ($record->flagLabels() || $record->corrections->isNotEmpty())
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                        @foreach ($record->flagLabels() as $flagLabel)
+                            <span class="att-badge att-badge-flag">{{ $flagLabel }}</span>
+                        @endforeach
+                        @if ($record->corrections->isNotEmpty())
+                            <span class="text-xs text-neutral-500 dark:text-neutral-400">Corrected {{ $record->corrections->count() }} time(s)</span>
+                        @endif
+                    </div>
+                @endif
+
+                @can('manage-attendance')
+                    <div class="mt-3">
+                        @include('admin.attendance._correction', ['record' => $record, 'variant' => 'mobile'])
+                    </div>
+                @endcan
+            </article>
+        @empty
+            <div class="att-card py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                No attendance records match these filters.
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Desktop: full table. The wrapper owns any horizontal scrolling,
+         so the page itself never overflows. --}}
+    <div class="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm lg:block dark:border-neutral-700 dark:bg-neutral-900">
+        <table class="w-full min-w-[900px] text-left text-[13px] leading-snug">
+            <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] tracking-wide text-neutral-500 uppercase dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+                    <th class="w-[100px] px-2 py-2.5 font-medium">Employee</th>
+                    <th class="w-[86px] px-2 py-2.5 font-medium">Date</th>
+                    <th class="w-[92px] px-2 py-2.5 font-medium">Expected</th>
+                    <th class="w-[88px] px-2 py-2.5 font-medium">Clock in</th>
+                    <th class="w-[84px] px-2 py-2.5 font-medium">Clock out</th>
+                    <th class="w-[60px] px-2 py-2.5 font-medium">Worked</th>
+                    <th class="w-[46px] px-2 py-2.5 font-medium">Late</th>
+                    <th class="w-[76px] px-2 py-2.5 font-medium">Early / overtime</th>
+                    <th class="w-[104px] px-2 py-2.5 font-medium">Location</th>
+                    <th class="w-[112px] px-2 py-2.5 font-medium">Status / flags</th>
                     @can('manage-attendance')
-                        <th class="px-4 py-3 font-medium">Correct</th>
+                        <th class="w-[68px] px-2 py-2.5 font-medium">Correct</th>
                     @endcan
                 </tr>
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
                 @forelse ($records as $record)
                     <tr class="align-top">
-                        <td class="sticky left-0 bg-white px-4 py-3 dark:bg-neutral-900">
-                            <p class="font-medium text-neutral-900 dark:text-neutral-100">{{ $record->user?->name }}</p>
-                            <p class="text-xs text-neutral-500">{{ $record->user ? \App\Models\User::roleLabel($record->user->role) : '' }}</p>
+                        <td class="px-2 py-2.5">
+                            <p class="font-medium break-words text-neutral-900 dark:text-neutral-100">{{ $record->user?->name }}</p>
+                            <p class="text-xs break-words text-neutral-500 dark:text-neutral-400">{{ $record->user ? \App\Models\User::roleLabel($record->user->role) : '' }}</p>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-neutral-700 dark:text-neutral-200">{{ $record->attendance_date->format('Y-m-d') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-neutral-700 dark:text-neutral-200">
+                        <td class="px-2 py-2.5 whitespace-nowrap text-neutral-700 tabular-nums dark:text-neutral-200">{{ $record->attendance_date->format('Y-m-d') }}</td>
+                        <td class="px-2 py-2.5 whitespace-nowrap text-neutral-700 tabular-nums dark:text-neutral-200">
                             @if ($record->is_working_day === false)
-                                <span class="text-neutral-500">Non-working day</span>
+                                <span class="whitespace-normal text-neutral-500 dark:text-neutral-400">Non-working day</span>
                             @else
-                                {{ $record->expectedStartShopTime()?->format('H:i') }} to {{ $record->expectedEndShopTime()?->format('H:i') }}
+                                {{ $record->expectedStartShopTime()?->format('H:i') }}&ndash;{{ $record->expectedEndShopTime()?->format('H:i') }}
                             @endif
                         </td>
-                        <td class="px-4 py-3 {{ ($record->late_minutes ?? 0) > 0 ? 'border-l-4 border-red-600 bg-red-50 dark:bg-red-950' : 'text-neutral-700 dark:text-neutral-200' }}">
-                            <span class="{{ ($record->late_minutes ?? 0) > 0 ? 'font-bold text-red-700 dark:text-red-300' : '' }}">{{ $record->clockInShopTime()->format('H:i') }}</span>
+                        <td class="px-2 py-2.5 tabular-nums {{ ($record->late_minutes ?? 0) > 0 ? 'border-l-4 border-red-600 bg-red-50 dark:bg-red-950' : 'text-neutral-700 dark:text-neutral-200' }}">
+                            <span class="block {{ ($record->late_minutes ?? 0) > 0 ? 'font-bold text-red-700 dark:text-red-300' : '' }}">{{ $record->clockInShopTime()->format('H:i') }}</span>
                             @if (($record->late_minutes ?? 0) > 0)
-                                <span class="mt-1 inline-block rounded-full bg-red-600 px-2 py-1 text-xs font-bold whitespace-nowrap text-white">Late {{ $record->late_minutes }}m</span>
+                                <span class="att-badge att-badge-late mt-1">Late {{ $record->late_minutes }}m</span>
                             @elseif ($record->is_working_day)
-                                <span class="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold whitespace-nowrap text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">On time</span>
+                                <span class="att-badge att-badge-ontime mt-1">On time</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">
+                        <td class="px-2 py-2.5 text-neutral-700 tabular-nums dark:text-neutral-200">
                             @if ($record->clock_out_at)
                                 {{ $record->clockOutShopTime()->format('H:i') }}
                             @else
-                                <span class="rounded-full border border-neutral-300 px-2 py-1 text-xs font-medium whitespace-nowrap dark:border-neutral-700">Clocked in</span>
+                                <span class="att-badge att-badge-muted">Clocked in</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">{{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}</td>
-                        <td class="px-4 py-3 {{ ($record->late_minutes ?? 0) > 0 ? 'bg-red-50 font-bold text-red-700 dark:bg-red-950 dark:text-red-300' : 'text-neutral-700 dark:text-neutral-200' }}">
+                        <td class="px-2 py-2.5 whitespace-nowrap text-neutral-700 tabular-nums dark:text-neutral-200">{{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}</td>
+                        <td class="px-2 py-2.5 tabular-nums {{ ($record->late_minutes ?? 0) > 0 ? 'bg-red-50 font-bold text-red-700 dark:bg-red-950 dark:text-red-300' : 'text-neutral-700 dark:text-neutral-200' }}">
                             {{ $record->late_minutes !== null ? $record->late_minutes.'m' : '-' }}
                         </td>
-                        <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">{{ $record->early_leave_minutes !== null ? $record->early_leave_minutes.'m' : '-' }}</td>
-                        <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">{{ $record->overtime_minutes !== null ? $record->overtime_minutes.'m' : '-' }}</td>
-                        <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">{{ $record->location?->name ?? '-' }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-xs text-neutral-500">
-                            In: {{ $record->clock_in_distance_meters !== null ? round($record->clock_in_distance_meters).'m' : '-' }}
-                            / {{ $record->clock_in_accuracy_meters !== null ? round($record->clock_in_accuracy_meters).'m' : '-' }}
-                            <span class="block">Out: {{ $record->clock_out_distance_meters !== null ? round($record->clock_out_distance_meters).'m' : '-' }}
-                            / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}</span>
+                        <td class="px-2 py-2.5 text-neutral-700 tabular-nums dark:text-neutral-200">
+                            <span class="block whitespace-nowrap"><span class="text-neutral-500 dark:text-neutral-400">Early</span> {{ $record->early_leave_minutes !== null ? $record->early_leave_minutes.'m' : '-' }}</span>
+                            <span class="block whitespace-nowrap"><span class="text-neutral-500 dark:text-neutral-400">OT</span> {{ $record->overtime_minutes !== null ? $record->overtime_minutes.'m' : '-' }}</span>
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-2 py-2.5 text-neutral-700 dark:text-neutral-200">
+                            <span class="block break-words">{{ $record->location?->name ?? '-' }}</span>
+                            <span class="mt-0.5 block text-[11px] leading-relaxed whitespace-nowrap text-neutral-500 tabular-nums dark:text-neutral-400">
+                                In {{ $record->clock_in_distance_meters !== null ? round($record->clock_in_distance_meters).'m' : '-' }}
+                                / {{ $record->clock_in_accuracy_meters !== null ? round($record->clock_in_accuracy_meters).'m' : '-' }}<br>
+                                Out {{ $record->clock_out_distance_meters !== null ? round($record->clock_out_distance_meters).'m' : '-' }}
+                                / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}
+                            </span>
+                        </td>
+                        <td class="px-2 py-2.5">
                             @forelse ($record->flagLabels() as $flagLabel)
-                                <span class="mb-1 inline-block rounded-full bg-neutral-900 px-2 py-1 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900">{{ $flagLabel }}</span>
+                                <span class="att-badge att-badge-flag mb-1 rounded-lg px-2 py-1 text-left leading-tight whitespace-normal">{{ $flagLabel }}</span>
                             @empty
-                                <span class="text-neutral-500">-</span>
+                                <span class="text-neutral-500 dark:text-neutral-400">-</span>
                             @endforelse
                             @if ($record->corrections->isNotEmpty())
-                                <span class="block text-xs text-neutral-500">Corrected {{ $record->corrections->count() }} time(s)</span>
+                                <span class="block text-xs text-neutral-500 dark:text-neutral-400">Corrected {{ $record->corrections->count() }} time(s)</span>
                             @endif
                         </td>
                         @can('manage-attendance')
-                            <td class="px-4 py-3">
-                                <details>
-                                    <summary class="cursor-pointer font-medium text-neutral-700 dark:text-neutral-200">Correct</summary>
-                                    <form method="POST" action="{{ route('admin.attendance.records.correct', $record) }}" class="mt-3 grid w-64 gap-3">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <div>
-                                                <label class="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-200">Clock in date</label>
-                                                <input type="date" name="clock_in_date" required
-                                                    value="{{ $record->clockInShopTime()->format('Y-m-d') }}"
-                                                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                            </div>
-                                            <div>
-                                                <label class="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-200">Time (24-hour)</label>
-                                                <input type="text" name="clock_in_time" required pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="08:30" inputmode="numeric"
-                                                    value="{{ $record->clockInShopTime()->format('H:i') }}"
-                                                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm tabular-nums dark:border-neutral-700 dark:bg-neutral-800">
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <div>
-                                                <label class="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-200">Clock out date</label>
-                                                <input type="date" name="clock_out_date"
-                                                    value="{{ $record->clockOutShopTime()?->format('Y-m-d') }}"
-                                                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                            </div>
-                                            <div>
-                                                <label class="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-200">Time (24-hour)</label>
-                                                <input type="text" name="clock_out_time" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="18:30" inputmode="numeric"
-                                                    value="{{ $record->clockOutShopTime()?->format('H:i') }}"
-                                                    class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm tabular-nums dark:border-neutral-700 dark:bg-neutral-800">
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label class="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-200">Reason</label>
-                                            <input type="text" name="reason" required maxlength="255" placeholder="Why is this being corrected?"
-                                                class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                        </div>
-                                        <button type="submit" class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
-                                            Save correction
-                                        </button>
-                                    </form>
-                                    @if ($record->corrections->isNotEmpty())
-                                        <div class="mt-3 w-64 text-xs text-neutral-500">
-                                            @foreach ($record->corrections as $correction)
-                                                <p class="py-1">
-                                                    {{ \App\Models\AttendanceRecord::shopTime($correction->created_at)->format('Y-m-d H:i') }}
-                                                    by {{ $correction->corrector?->name }}: {{ $correction->reason }}
-                                                    (was {{ \App\Models\AttendanceRecord::shopTime($correction->original_clock_in_at)->format('H:i') }}
-                                                    to {{ $correction->original_clock_out_at ? \App\Models\AttendanceRecord::shopTime($correction->original_clock_out_at)->format('H:i') : 'open' }})
-                                                </p>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </details>
+                            <td class="px-2 py-1.5">
+                                @include('admin.attendance._correction', ['record' => $record, 'variant' => 'desktop'])
                             </td>
                         @endcan
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="13" class="px-4 py-8 text-center text-neutral-500">No attendance records match these filters.</td>
+                        <td colspan="11" class="px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">No attendance records match these filters.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="att-pagination">
         {{ $records->links() }}
     </div>
 </div>
+
+<script>
+    // Filters start collapsed on phones and open on desktop.
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+        document.querySelectorAll('[data-att-filters]').forEach(function (panel) { panel.open = true; });
+    }
+</script>
 @endcomponent

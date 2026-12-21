@@ -31,7 +31,11 @@ How to keep this updated:
   CSV export, flagged records and corrections with an audit trail.
   Default schedule is Monday to Saturday, 08:30 to 18:30, adjustable
   by admin, with late shown in red and a full attendance event log.
-  See `docs/ATTENDANCE.md`.
+  The attendance web pages are clean on mobile, and attendance is
+  also in the `/api/v1` API (own clock in/out, admin report, events,
+  locations, schedule and corrections; CSV export stays web-only),
+  documented in `docs/API.md`, the OpenAPI spec and the Postman
+  collection. See `docs/ATTENDANCE.md`.
 
 - Sidebar footer shows the app version, read from the `VERSION` file so it
   updates automatically on the next version bump.

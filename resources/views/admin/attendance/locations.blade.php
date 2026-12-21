@@ -3,148 +3,92 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-<div class="mx-auto max-w-4xl p-4 sm:p-6">
-    <h1 class="mb-2 text-2xl font-bold text-neutral-900 dark:text-neutral-100">Attendance locations</h1>
-    <p class="mb-6 text-sm text-neutral-500">Employees can only clock in within the radius of an active location. Set the pin while standing at the workplace, tap the map, or type coordinates manually.</p>
+<div class="att-page max-w-4xl">
+    <h1 class="att-title">Attendance locations</h1>
+    <p class="att-subtitle mb-5">Employees can only clock in within the radius of an active location. Set the pin while standing at the workplace, tap the map, or type coordinates manually.</p>
 
     @if (session('success'))
-        <div class="mb-4 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">{{ session('success') }}</div>
+        <div class="att-alert att-alert-success">{{ session('success') }}</div>
     @endif
     @if ($errors->any())
-        <div class="mb-4 rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900">{{ $errors->first() }}</div>
+        <div class="att-alert att-alert-error">{{ $errors->first() }}</div>
     @endif
 
     @if ($locations->where('is_active', true)->isEmpty())
-        <div class="mb-6 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
+        <div class="att-alert att-alert-neutral">
             No active attendance location yet. Add one below so employees can clock in.
         </div>
     @endif
 
-    <div class="mb-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
+    <div class="att-card mb-4">
         <h2 class="mb-3 text-base font-semibold text-neutral-900 dark:text-neutral-100">Add a location</h2>
 
-        <div id="attendance-map" class="mb-2 w-full overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700" style="height: 320px; z-index: 0;"></div>
-        <p class="mb-4 text-xs text-neutral-500" data-map-note>Tap the map to drop the pin for the new location. If the map does not load, manual coordinates and current location still work.</p>
+        <div id="attendance-map" class="mb-2 h-[260px] w-full max-w-full overflow-hidden rounded-lg border border-neutral-200 sm:h-[320px] dark:border-neutral-700" style="z-index: 0;"></div>
+        <p class="mb-4 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400" data-map-note>Tap the map to drop the pin for the new location. If the map does not load, manual coordinates and current location still work.</p>
 
-        <form method="POST" action="{{ route('admin.attendance.locations.store') }}" data-location-form>
-            @csrf
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                    <label for="name" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Location name</label>
-                    <input type="text" name="name" id="name" value="{{ old('name') }}" required maxlength="255" placeholder="Main workplace"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                </div>
-                <div>
-                    <label for="latitude" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Latitude</label>
-                    <input type="number" name="latitude" id="latitude" value="{{ old('latitude') }}" required step="any" min="-90" max="90" inputmode="decimal" data-latitude-input
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                </div>
-                <div>
-                    <label for="longitude" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Longitude</label>
-                    <input type="number" name="longitude" id="longitude" value="{{ old('longitude') }}" required step="any" min="-180" max="180" inputmode="decimal" data-longitude-input
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                </div>
-                <div>
-                    <label for="radius_meters" class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Allowed radius (meters)</label>
-                    <input type="number" name="radius_meters" id="radius_meters" value="{{ old('radius_meters', 50) }}" required min="10" max="5000" step="1" inputmode="numeric"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                    <p class="mt-1 text-xs text-neutral-500">50m is the default. GPS accuracy helps a little, up to 30m, so it cannot defeat a small radius.</p>
-                </div>
-                <label class="flex items-center gap-2 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
-                    <input type="checkbox" name="is_active" value="1" checked class="rounded border-neutral-300">
-                    Active, employees can clock in here
-                </label>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-2">
-                <button type="button" data-use-current-location
-                    class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">
-                    Use my current location
-                </button>
-                <button type="submit"
-                    class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
-                    Add location
-                </button>
-            </div>
-            <p class="mt-2 hidden text-sm text-neutral-500" data-location-message></p>
-        </form>
+        @include('admin.attendance._location-form', [
+            'action' => route('admin.attendance.locations.store'),
+            'method' => 'POST',
+            'location' => null,
+            'submitLabel' => 'Add location',
+            'withIds' => true,
+        ])
     </div>
 
-    <div class="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
+    <div class="att-card">
         <h2 class="mb-3 text-base font-semibold text-neutral-900 dark:text-neutral-100">Locations</h2>
         @if ($locations->isEmpty())
-            <p class="text-sm text-neutral-500">No locations added yet.</p>
+            <p class="text-sm text-neutral-500 dark:text-neutral-400">No locations added yet.</p>
         @else
-            <div class="divide-y divide-neutral-200 dark:divide-neutral-700">
+            <div class="grid gap-3">
                 @foreach ($locations as $location)
-                    <div class="py-4">
-                        <div class="flex flex-wrap items-baseline justify-between gap-2">
-                            <div>
-                                <p class="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{{ $location->name }}</p>
-                                <p class="text-xs text-neutral-500">
+                    <div class="min-w-0 rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-700">
+                        <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold break-words text-neutral-900 dark:text-neutral-100">{{ $location->name }}</p>
+                                <p class="mt-0.5 text-xs leading-relaxed break-all text-neutral-500 tabular-nums dark:text-neutral-400">
                                     {{ number_format($location->latitude, 7) }}, {{ number_format($location->longitude, 7) }}
-                                    &middot; radius {{ $location->radius_meters }}m
-                                    &middot; {{ $location->records_count }} records
                                 </p>
                             </div>
-                            <span class="rounded-full border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200">
-                                {{ $location->is_active ? 'Active' : 'Inactive' }}
-                            </span>
+                            @if ($location->is_active)
+                                <span class="att-badge att-badge-ontime shrink-0">Active</span>
+                            @else
+                                <span class="att-badge att-badge-muted shrink-0">Inactive</span>
+                            @endif
                         </div>
 
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <form method="POST" action="{{ route('admin.attendance.locations.toggle', $location) }}">
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <span class="att-badge att-badge-muted">Radius {{ $location->radius_meters }}m</span>
+                            <span class="att-badge att-badge-muted">{{ $location->records_count }} records</span>
+                        </div>
+
+                        {{-- Edit and Activate/Deactivate: stacked full-width
+                             buttons on phones, one balanced row on desktop.
+                             The edit form opens under its summary. --}}
+                        <div class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                            <details class="min-w-0">
+                                <summary class="att-summary w-full justify-center rounded-lg border border-neutral-300 px-3 dark:border-neutral-700">
+                                    Edit location
+                                    <span class="att-chevron" aria-hidden="true">&#9662;</span>
+                                </summary>
+                                <div class="min-w-0 pt-3">
+                                    @include('admin.attendance._location-form', [
+                                        'action' => route('admin.attendance.locations.update', $location),
+                                        'method' => 'PUT',
+                                        'location' => $location,
+                                        'submitLabel' => 'Save changes',
+                                        'withIds' => false,
+                                    ])
+                                </div>
+                            </details>
+                            <form method="POST" action="{{ route('admin.attendance.locations.toggle', $location) }}" class="min-w-0">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">
+                                <button type="submit" class="att-btn att-btn-secondary w-full px-4 sm:w-auto">
                                     {{ $location->is_active ? 'Deactivate' : 'Activate' }}
                                 </button>
                             </form>
                         </div>
-
-                        <details class="mt-3">
-                            <summary class="cursor-pointer text-sm font-medium text-neutral-700 dark:text-neutral-200">Edit location</summary>
-                            <form method="POST" action="{{ route('admin.attendance.locations.update', $location) }}" class="mt-3" data-location-form>
-                                @csrf
-                                @method('PUT')
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div class="sm:col-span-2">
-                                        <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Location name</label>
-                                        <input type="text" name="name" value="{{ $location->name }}" required maxlength="255"
-                                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                    </div>
-                                    <div>
-                                        <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Latitude</label>
-                                        <input type="number" name="latitude" value="{{ $location->latitude }}" required step="any" min="-90" max="90" inputmode="decimal" data-latitude-input
-                                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                    </div>
-                                    <div>
-                                        <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Longitude</label>
-                                        <input type="number" name="longitude" value="{{ $location->longitude }}" required step="any" min="-180" max="180" inputmode="decimal" data-longitude-input
-                                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                    </div>
-                                    <div>
-                                        <label class="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-200">Allowed radius (meters)</label>
-                                        <input type="number" name="radius_meters" value="{{ $location->radius_meters }}" required min="10" max="5000" step="1" inputmode="numeric"
-                                            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800">
-                                    </div>
-                                    <label class="flex items-center gap-2 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
-                                        <input type="checkbox" name="is_active" value="1" @checked($location->is_active) class="rounded border-neutral-300">
-                                        Active
-                                    </label>
-                                </div>
-                                <div class="mt-4 flex flex-wrap gap-2">
-                                    <button type="button" data-use-current-location
-                                        class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">
-                                        Use my current location
-                                    </button>
-                                    <button type="submit"
-                                        class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
-                                        Save changes
-                                    </button>
-                                </div>
-                                <p class="mt-2 hidden text-sm text-neutral-500" data-location-message></p>
-                            </form>
-                        </details>
                     </div>
                 @endforeach
             </div>
@@ -170,8 +114,10 @@
         try {
             if (typeof L === 'undefined') throw new Error('map unavailable');
 
-            var startLat = parseFloat(latInput && latInput.value) || 9.005401;
-            var startLng = parseFloat(lngInput && lngInput.value) || 38.763611;
+            // Generic sample centre until a pin is dropped; never a
+            // real workplace position.
+            var startLat = parseFloat(latInput && latInput.value) || 9.0;
+            var startLng = parseFloat(lngInput && lngInput.value) || 38.75;
             var map = L.map('attendance-map').setView([startLat, startLng], 15);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
