@@ -19,7 +19,7 @@ trait HandlesAttendanceApi
     /** Record status filter values, including the web report names. */
     protected function attendanceStatusValues(): array
     {
-        return ['open', 'closed', 'clocked_in', 'clocked_out', 'flagged', 'late'];
+        return ['open', 'closed', 'clocked_in', 'clocked_out', 'flagged', 'late', 'on_lunch', 'lunch_late'];
     }
 
     protected function requireAttendancePermission(Request $request, string $permission, string $message): void
@@ -62,7 +62,12 @@ trait HandlesAttendanceApi
             ->when(($filters['status'] ?? null) === 'flagged' || filter_var($filters['flagged'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 fn ($query) => $query->whereNotNull('flags')->where('flags', '!=', '[]'))
             ->when(($filters['status'] ?? null) === 'late',
-                fn ($query) => $query->where('late_minutes', '>', 0));
+                fn ($query) => $query->where('late_minutes', '>', 0))
+            ->when(($filters['status'] ?? null) === 'on_lunch',
+                fn ($query) => $query->whereNull('clock_out_at')
+                    ->whereNotNull('lunch_out_at')->whereNull('lunch_in_at'))
+            ->when(($filters['status'] ?? null) === 'lunch_late',
+                fn ($query) => $query->where('lunch_late_minutes', '>', 0));
     }
 
     protected function attendanceRecordPayload($record, Request $request, bool $adminEvidence = false): array

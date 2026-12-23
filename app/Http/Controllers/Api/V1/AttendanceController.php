@@ -18,7 +18,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Own attendance for the API, mirroring the web attendance page.
+ * Own attendance for the API, mirroring the web attendance page,
+ * including lunch out/in.
  *
  * Clock in and out go through AttendanceService, the same service
  * the web uses, so geofence, duplicate, flag and event-log rules
@@ -79,7 +80,7 @@ class AttendanceController extends Controller
             ->paginate($this->attendancePerPage($request, 20));
 
         $todayStatus = $openRecord
-            ? 'clocked_in'
+            ? ($openRecord->isOnLunch() ? 'on_lunch' : 'clocked_in')
             : ($todayRecords->isNotEmpty() ? 'clocked_out' : 'not_clocked_in');
 
         return response()->json([
@@ -183,9 +184,11 @@ class AttendanceController extends Controller
         } catch (ValidationException $exception) {
             $message = collect($exception->errors())->flatten()->first();
 
+            $open = $request->user()->attendanceRecords()->whereNull('clock_out_at')->first();
+
             return response()->json([
                 'message' => $message,
-                'code' => 'not_clocked_in',
+                'code' => $open?->isOnLunch() ? 'on_lunch' : 'not_clocked_in',
                 'errors' => $exception->errors(),
             ], 422);
         }
@@ -197,6 +200,142 @@ class AttendanceController extends Controller
                 .'. Worked '.AttendanceRecord::formatMinutes($record->duration_minutes).'.',
             'data' => $this->attendanceRecordPayload($record, $request),
         ]);
+    }
+
+
+    /**
+     * Start lunch. Location evidence is optional, exactly like
+     * clock out: missing or outside evidence is flagged for admin
+     * review instead of blocking.
+     */
+    public function lunchOut(Request $request): JsonResponse
+    {
+        $this->requireUseAttendance($request);
+
+        $validated = $request->validate([
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'accuracy_meters' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+        ]);
+
+        try {
+            $record = $this->attendance->lunchOut(
+                $request->user(),
+                isset($validated['latitude']) ? (float) $validated['latitude'] : null,
+                isset($validated['longitude']) ? (float) $validated['longitude'] : null,
+                $this->accuracy($validated),
+                $request->ip(),
+                $request->userAgent(),
+            );
+        } catch (ValidationException $exception) {
+            return $this->lunchError($request, $exception);
+        }
+
+        $record->load(['user', 'location']);
+
+        return response()->json([
+            'message' => 'Lunch started at '.$record->lunchOutShopTime()->format('H:i')
+                .'. Be back by '.$record->expectedLunchReturnShopTime()->format('H:i')
+                .' ('.$record->lunchAllowedMinutes().' minutes).',
+            'data' => $this->attendanceRecordPayload($record, $request),
+        ]);
+    }
+
+    /**
+     * Clock back in from lunch. Location is required and must be
+     * inside an approved geofence, exactly like clock in. Over
+     * the allowed lunch length, lunch_late_minutes carries the
+     * exact minutes late for admin.
+     */
+    public function lunchIn(Request $request): JsonResponse
+    {
+        $this->requireUseAttendance($request);
+
+        $validated = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'accuracy_meters' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+        ]);
+
+        $latitude = (float) $validated['latitude'];
+        $longitude = (float) $validated['longitude'];
+        $accuracy = $this->accuracy($validated);
+
+        try {
+            $record = $this->attendance->lunchIn(
+                $request->user(),
+                $latitude,
+                $longitude,
+                $accuracy,
+                $request->ip(),
+                $request->userAgent(),
+            );
+        } catch (ValidationException $exception) {
+            return $this->lunchError($request, $exception, $latitude, $longitude, $accuracy);
+        }
+
+        $record->load(['user', 'location']);
+
+        $message = 'Back from lunch at '.$record->lunchInShopTime()->format('H:i')
+            .'. Lunch was '.AttendanceRecord::formatMinutes($record->lunch_duration_minutes).'.';
+
+        if ($record->isLateBackFromLunch()) {
+            $message .= ' That is '.$record->lunch_late_minutes.'m over the allowed '
+                .$record->lunchAllowedMinutes().' minutes.';
+        }
+
+        return response()->json([
+            'message' => $message,
+            'data' => $this->attendanceRecordPayload($record, $request),
+        ]);
+    }
+
+    private function lunchError(Request $request, ValidationException $exception, ?float $latitude = null, ?float $longitude = null, ?float $accuracy = null): JsonResponse
+    {
+        $message = collect($exception->errors())->flatten()->first();
+        $extra = [];
+        $open = $request->user()->attendanceRecords()->whereNull('clock_out_at')->first();
+
+        if (! $open) {
+            $code = 'not_clocked_in';
+        } elseif ($open->isOnLunch() && str_contains($message, 'already on lunch')) {
+            $code = 'already_on_lunch';
+        } elseif ($open->lunch_out_at !== null && $open->lunch_in_at !== null) {
+            $code = 'lunch_already_taken';
+        } elseif (! $open->isOnLunch()) {
+            $code = 'not_on_lunch';
+        } elseif (AttendanceLocation::active()->doesntExist()) {
+            $code = 'no_active_location';
+        } else {
+            $evaluation = ($latitude !== null && $longitude !== null)
+                ? $this->geofence->evaluate(AttendanceLocation::active()->get(), $latitude, $longitude, $accuracy)
+                : null;
+
+            if ($evaluation !== null && ! $evaluation['inside']) {
+                $code = 'outside_geofence';
+                $extra = [
+                    'distance_meters' => $evaluation['distance_meters'],
+                    'radius_meters' => (int) $evaluation['location']->radius_meters,
+                    'accuracy_meters' => $accuracy,
+                    'location' => [
+                        'id' => $evaluation['location']->id,
+                        'name' => $evaluation['location']->name,
+                        'radius_meters' => (int) $evaluation['location']->radius_meters,
+                    ],
+                ];
+            } else {
+                $code = 'validation_error';
+            }
+        }
+
+        return response()->json([
+            'message' => $message,
+            'code' => $code,
+            'errors' => $exception->errors(),
+            ...$extra,
+        ], 422);
     }
 
     private function requireUseAttendance(Request $request): void

@@ -35,13 +35,15 @@ Route::prefix('v1')->group(function () {
         Route::post('/quick-orders', [QuickOrderController::class, 'store']);
         Route::delete('/quick-orders/{quickOrder}', [QuickOrderController::class, 'destroy']);
 
-        // Attendance: own clock in/out (use_attendance), the admin
+        // Attendance: own clock in/out and lunch out/in (use_attendance), the admin
         // report and events (view_all_attendance), and locations,
         // schedule and corrections (manage_attendance for writes).
         // CSV export stays web-only.
         Route::get('/attendance', [AttendanceController::class, 'index']);
         Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn']);
         Route::post('/attendance/clock-out', [AttendanceController::class, 'clockOut']);
+        Route::post('/attendance/lunch-out', [AttendanceController::class, 'lunchOut']);
+        Route::post('/attendance/lunch-in', [AttendanceController::class, 'lunchIn']);
         Route::get('/admin/attendance', [AdminAttendanceController::class, 'index']);
         Route::get('/admin/attendance/events', [AdminAttendanceController::class, 'events']);
         Route::get('/admin/attendance/locations', [AdminAttendanceController::class, 'locations']);

@@ -14,6 +14,10 @@ class AttendanceCorrection extends Model
         'corrected_clock_in_at',
         'original_clock_out_at',
         'corrected_clock_out_at',
+        'original_lunch_out_at',
+        'corrected_lunch_out_at',
+        'original_lunch_in_at',
+        'corrected_lunch_in_at',
         'reason',
     ];
 
@@ -24,6 +28,10 @@ class AttendanceCorrection extends Model
             'corrected_clock_in_at' => 'datetime',
             'original_clock_out_at' => 'datetime',
             'corrected_clock_out_at' => 'datetime',
+            'original_lunch_out_at' => 'datetime',
+            'corrected_lunch_out_at' => 'datetime',
+            'original_lunch_in_at' => 'datetime',
+            'corrected_lunch_in_at' => 'datetime',
         ];
     }
 

@@ -412,7 +412,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [open, closed, clocked_in, clocked_out, flagged, late]
+            enum: [open, closed, clocked_in, clocked_out, flagged, late, on_lunch, lunch_late]
         - name: flagged
           in: query
           schema: { type: boolean }
@@ -490,6 +490,62 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/AttendanceValidationError'
+  /api/v1/attendance/lunch-out:
+    post:
+      tags: [Attendance]
+      summary: Start lunch, location evidence optional
+      description: |
+        Needs use_attendance. One lunch per record, no fixed start
+        time. Latitude, longitude and accuracy may all be omitted
+        or null; missing or outside evidence is flagged for admin
+        review instead of blocking.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceClockOutRequest'
+      responses:
+        '200':
+          description: On lunch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecordEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/AttendanceValidationError'
+  /api/v1/attendance/lunch-in:
+    post:
+      tags: [Attendance]
+      summary: Back from lunch inside an active location
+      description: |
+        Needs use_attendance. Return must be inside the geofence,
+        like clock in. Allowed lunch length is the record snapshot
+        (default 60 minutes); longer records exact
+        lunch_late_minutes and flags the record for admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceClockInRequest'
+      responses:
+        '200':
+          description: Back from lunch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecordEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/AttendanceValidationError'
   /api/v1/admin/attendance:
     get:
       tags: [Attendance]
@@ -517,7 +573,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [open, closed, clocked_in, clocked_out, flagged, late]
+            enum: [open, closed, clocked_in, clocked_out, flagged, late, on_lunch, lunch_late]
         - name: flagged
           in: query
           schema: { type: boolean }
@@ -560,7 +616,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [clock_in, clock_out, correction, location_created, location_updated, location_toggled, schedule_updated]
+            enum: [clock_in, clock_out, lunch_out, lunch_in, correction, location_created, location_updated, location_toggled, schedule_updated]
         - name: result
           in: query
           schema:
@@ -1260,6 +1316,7 @@ components:
         start_time: { type: string, example: '08:30', description: '24-hour HH:MM shop time.' }
         end_time: { type: string, example: '18:30', description: '24-hour HH:MM shop time.' }
         late_grace_minutes: { type: integer, example: 0 }
+        lunch_allowed_minutes: { type: integer, example: 60 }
         timezone: { type: string, example: Africa/Addis_Ababa }
         label: { type: string, example: 'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, 08:30 to 18:30' }
         is_working_day_today: { type: boolean, example: true }
@@ -1277,6 +1334,10 @@ components:
         corrected_clock_in_at: { type: string, format: date-time, nullable: true }
         original_clock_out_at: { type: string, format: date-time, nullable: true }
         corrected_clock_out_at: { type: string, format: date-time, nullable: true }
+        original_lunch_out_at: { type: string, format: date-time, nullable: true }
+        corrected_lunch_out_at: { type: string, format: date-time, nullable: true }
+        original_lunch_in_at: { type: string, format: date-time, nullable: true }
+        corrected_lunch_in_at: { type: string, format: date-time, nullable: true }
         reason: { type: string, example: Forgot to clock in on arrival. }
         created_at: { type: string, format: date-time, nullable: true }
     AttendanceRecord:
@@ -1296,8 +1357,9 @@ components:
           nullable: true
         attendance_date: { type: string, format: date, example: '2026-12-21' }
         is_working_day: { type: boolean, nullable: true, example: true }
-        status: { type: string, enum: [clocked_in, clocked_out], example: clocked_out }
+        status: { type: string, enum: [clocked_in, on_lunch, clocked_out], example: clocked_out }
         is_open: { type: boolean, example: false }
+        is_on_lunch: { type: boolean, example: false }
         clock_in_at: { type: string, format: date-time, nullable: true }
         clock_in_local_datetime: { type: string, nullable: true, example: '2026-12-21 08:54:00' }
         clock_in_local_time: { type: string, nullable: true, example: '08:54' }
@@ -1314,8 +1376,25 @@ components:
         early_arrival_minutes: { type: integer, nullable: true, example: 0 }
         early_leave_minutes: { type: integer, nullable: true, example: 0 }
         overtime_minutes: { type: integer, nullable: true, example: 1 }
-        duration_minutes: { type: integer, nullable: true, example: 577 }
-        worked_minutes: { type: integer, nullable: true, example: 577, description: Live count while the record is open. }
+        duration_minutes: { type: integer, nullable: true, example: 517, description: 'Net worked minutes once closed (gross minus lunch), null while open.' }
+        worked_minutes: { type: integer, nullable: true, example: 517, description: 'Net worked minutes, live while open and pausing on lunch.' }
+        net_worked_minutes: { type: integer, example: 517 }
+        gross_duration_minutes: { type: integer, nullable: true, example: 577, description: Gross minutes once closed, lunch included. }
+        gross_worked_minutes: { type: integer, example: 577 }
+        lunch_allowed_minutes: { type: integer, nullable: true, example: 60, description: Allowed lunch snapshot taken at clock in. }
+        lunch_out_at: { type: string, format: date-time, nullable: true }
+        lunch_out_local_datetime: { type: string, nullable: true, example: '2026-12-21 13:00:00' }
+        lunch_out_local_time: { type: string, nullable: true, example: '13:00' }
+        lunch_in_at: { type: string, format: date-time, nullable: true }
+        lunch_in_local_datetime: { type: string, nullable: true, example: '2026-12-21 14:00:00' }
+        lunch_in_local_time: { type: string, nullable: true, example: '14:00' }
+        expected_lunch_return_at: { type: string, format: date-time, nullable: true }
+        expected_lunch_return_local_time: { type: string, nullable: true, example: '14:00' }
+        lunch_duration_minutes: { type: integer, nullable: true, example: 60 }
+        lunch_minutes_so_far: { type: integer, nullable: true, example: 60 }
+        lunch_late_minutes: { type: integer, nullable: true, example: 0, description: Exact minutes back from lunch late, 0 when on time. }
+        lunch_overdue_minutes: { type: integer, nullable: true, example: 0, description: Live minutes over the allowed lunch while still out. }
+        is_late_back_from_lunch: { type: boolean, example: false }
         flags:
           type: array
           items: { type: string }
@@ -1338,10 +1417,22 @@ components:
         clock_out_longitude: { type: number, nullable: true, example: 38.75 }
         clock_out_accuracy_meters: { type: number, nullable: true, example: 10 }
         clock_out_distance_meters: { type: number, nullable: true, example: 9 }
+        lunch_out_latitude: { type: number, nullable: true, example: 9.0 }
+        lunch_out_longitude: { type: number, nullable: true, example: 38.75 }
+        lunch_out_accuracy_meters: { type: number, nullable: true, example: 12 }
+        lunch_out_distance_meters: { type: number, nullable: true, example: 8 }
+        lunch_in_latitude: { type: number, nullable: true, example: 9.0 }
+        lunch_in_longitude: { type: number, nullable: true, example: 38.75 }
+        lunch_in_accuracy_meters: { type: number, nullable: true, example: 10 }
+        lunch_in_distance_meters: { type: number, nullable: true, example: 9 }
         clock_in_ip: { type: string, nullable: true, description: Admin responses only. }
         clock_in_user_agent: { type: string, nullable: true, description: Admin responses only. }
         clock_out_ip: { type: string, nullable: true, description: Admin responses only. }
         clock_out_user_agent: { type: string, nullable: true, description: Admin responses only. }
+        lunch_out_ip: { type: string, nullable: true, description: Admin responses only. }
+        lunch_out_user_agent: { type: string, nullable: true, description: Admin responses only. }
+        lunch_in_ip: { type: string, nullable: true, description: Admin responses only. }
+        lunch_in_user_agent: { type: string, nullable: true, description: Admin responses only. }
         corrections:
           type: array
           description: Admin responses only.
@@ -1373,7 +1464,7 @@ components:
           nullable: true
         event_type:
           type: string
-          enum: [clock_in, clock_out, correction, location_created, location_updated, location_toggled, schedule_updated]
+          enum: [clock_in, clock_out, lunch_out, lunch_in, correction, location_created, location_updated, location_toggled, schedule_updated]
           example: clock_in
         event_type_label: { type: string, example: Clock in }
         result: { type: string, enum: [success, blocked, flagged], example: blocked }
@@ -1408,7 +1499,7 @@ components:
                 date: { type: string, format: date, example: '2026-12-21' }
                 timezone: { type: string, example: Africa/Addis_Ababa }
                 is_working_day: { type: boolean, example: true }
-                status: { type: string, enum: [clocked_in, clocked_out, not_clocked_in], example: clocked_in }
+                status: { type: string, enum: [clocked_in, on_lunch, clocked_out, not_clocked_in], example: clocked_in }
                 open_record:
                   allOf:
                     - $ref: '#/components/schemas/AttendanceRecord'
@@ -1449,6 +1540,36 @@ components:
                 not_yet_in: { type: integer, example: 1 }
                 late: { type: integer, example: 1 }
                 flagged: { type: integer, example: 0 }
+                on_lunch: { type: integer, example: 1 }
+                lunch_late: { type: integer, example: 1 }
+                on_lunch_now:
+                  type: array
+                  description: Still on lunch today, with live minutes over.
+                  items:
+                    type: object
+                    properties:
+                      employee:
+                        $ref: '#/components/schemas/AttendanceEmployeeSummary'
+                      record_id: { type: integer, example: 7 }
+                      lunch_out_local_time: { type: string, nullable: true, example: '13:00' }
+                      expected_lunch_return_local_time: { type: string, nullable: true, example: '14:00' }
+                      lunch_allowed_minutes: { type: integer, example: 60 }
+                      lunch_minutes_so_far: { type: integer, nullable: true, example: 70 }
+                      lunch_overdue_minutes: { type: integer, example: 10 }
+                late_back_from_lunch_today:
+                  type: array
+                  description: Back from lunch late today, exact minutes.
+                  items:
+                    type: object
+                    properties:
+                      employee:
+                        $ref: '#/components/schemas/AttendanceEmployeeSummary'
+                      record_id: { type: integer, example: 8 }
+                      lunch_out_local_time: { type: string, nullable: true, example: '13:00' }
+                      lunch_in_local_time: { type: string, nullable: true, example: '14:18' }
+                      lunch_duration_minutes: { type: integer, nullable: true, example: 78 }
+                      lunch_allowed_minutes: { type: integer, example: 60 }
+                      lunch_late_minutes: { type: integer, nullable: true, example: 18 }
                 absent:
                   type: array
                   items:
@@ -1540,6 +1661,7 @@ components:
         start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '08:30', description: '24-hour HH:MM shop time.' }
         end_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '18:30', description: '24-hour HH:MM shop time, after start_time.' }
         late_grace_minutes: { type: integer, minimum: 0, maximum: 240, example: 0 }
+        lunch_allowed_minutes: { type: integer, minimum: 1, maximum: 480, example: 60, description: Omit to keep the current value. }
     AttendanceCorrectionRequest:
       type: object
       required: [clock_in_at, reason]
@@ -1553,6 +1675,16 @@ components:
           nullable: true
           example: '2026-12-21 18:30'
           description: Omit or send null to leave the record open. Same formats as clock_in_at.
+        lunch_out_at:
+          type: string
+          nullable: true
+          example: '2026-12-21 13:00'
+          description: 'Send with lunch_in_at to set lunch, both null to clear it, omit both to keep existing lunch. Same formats as clock_in_at.'
+        lunch_in_at:
+          type: string
+          nullable: true
+          example: '2026-12-21 14:00'
+          description: Back from lunch time. Same formats as clock_in_at.
         reason: { type: string, maxLength: 255, example: Forgot to clock in on arrival. }
     AttendanceError:
       type: object
@@ -1561,7 +1693,7 @@ components:
         message: { type: string, example: 'You are about 320m from Main workplace. Clock in is only allowed within 50m of an approved location.' }
         code:
           type: string
-          enum: [outside_geofence, already_clocked_in, no_active_location, not_clocked_in, validation_error]
+          enum: [outside_geofence, already_clocked_in, no_active_location, not_clocked_in, on_lunch, not_on_lunch, already_on_lunch, lunch_already_taken, validation_error]
           example: outside_geofence
         errors:
           type: object

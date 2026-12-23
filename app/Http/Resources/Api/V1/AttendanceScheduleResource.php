@@ -22,6 +22,8 @@ class AttendanceScheduleResource extends JsonResource
             'start_time' => $this->start_time,
             'end_time' => $this->end_time,
             'late_grace_minutes' => (int) $this->late_grace_minutes,
+            'lunch_allowed_minutes' => (int) ($this->lunch_allowed_minutes
+                ?? AttendanceSetting::DEFAULT_LUNCH_ALLOWED_MINUTES),
             'timezone' => AttendanceRecord::TIMEZONE,
             'label' => $this->scheduleLabel(),
             'is_working_day_today' => $this->isWorkingDay(now(AttendanceRecord::TIMEZONE)),

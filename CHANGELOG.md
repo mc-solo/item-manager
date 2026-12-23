@@ -23,6 +23,20 @@ How to keep this updated:
 
 ## [Unreleased]
 
+### Added
+
+- Lunch break clock out/in in attendance. One lunch per day, no
+  fixed start time, allowed length set by admin (default
+  60 minutes) and snapshotted per record. Starting lunch is
+  flagged when outside the area, returning must be inside the
+  geofence, and coming back later than allowed shows to admin in
+  red with the exact minutes late, including who is still on
+  lunch past the allowed time. Worked time is now net of lunch,
+  with gross, lunch and net in the admin report and CSV export.
+  The API gains lunch out/in endpoints, lunch fields and admin
+  lunch summary; corrections can fix lunch times with an audit
+  trail. Deploy needs `php artisan migrate` for the lunch columns.
+
 ### Changed
 
 - The changelog Updates page and sidebar version link are now visible

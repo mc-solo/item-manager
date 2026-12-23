@@ -25,7 +25,8 @@ This is your personal item management system, built to help you keep track of al
 
 The shop also has a REST API for the Flutter mobile app, same backend, same
 database, same rules as the web, including location based attendance
-(clock in/out, admin report, events, locations, schedule, corrections;
+(clock in/out, lunch out/in with late-back tracking, admin report,
+events, locations, schedule, corrections;
 CSV export stays web-only). Every endpoint lives under `/api/v1`
 (Sanctum token auth, log in with username or email plus password).
 
