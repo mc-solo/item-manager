@@ -5,7 +5,8 @@
     <h1 class="att-title">Attendance schedule</h1>
     <p class="att-subtitle mb-5">
         Current schedule: <span class="font-medium text-neutral-900 dark:text-neutral-100">{{ $setting->scheduleLabel() }}</span>,
-        late grace {{ $setting->late_grace_minutes }} minutes. All times are 24-hour format.
+        late grace {{ $setting->late_grace_minutes }} minutes,
+        lunch allowed {{ $setting->lunch_allowed_minutes ?? 60 }} minutes. All times are 24-hour format.
         Changing the schedule only affects future clock ins. Existing records keep their original snapshot.
     </p>
 
@@ -35,7 +36,7 @@
             <p class="mt-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">Clock in on a non-working day is allowed, but flagged for admin review.</p>
         </fieldset>
 
-        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             <div class="min-w-0">
                 <label for="start_time" class="att-label">Start time (24-hour)</label>
                 <input type="text" name="start_time" id="start_time" value="{{ old('start_time', $setting->start_time) }}"
@@ -48,12 +49,19 @@
                     required pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="18:30" inputmode="numeric" autocomplete="off"
                     class="att-input text-center tabular-nums">
             </div>
-            <div class="col-span-2 min-w-0 sm:col-span-1">
+            <div class="min-w-0">
                 <label for="late_grace_minutes" class="att-label">Late grace (minutes)</label>
                 <input type="number" name="late_grace_minutes" id="late_grace_minutes" value="{{ old('late_grace_minutes', $setting->late_grace_minutes) }}"
                     required min="0" max="240" step="1" inputmode="numeric"
                     class="att-input text-center tabular-nums sm:text-left">
                 <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">0 means late counts from the start time.</p>
+            </div>
+            <div class="min-w-0">
+                <label for="lunch_allowed_minutes" class="att-label">Lunch allowed (minutes)</label>
+                <input type="number" name="lunch_allowed_minutes" id="lunch_allowed_minutes" value="{{ old('lunch_allowed_minutes', $setting->lunch_allowed_minutes ?? 60) }}"
+                    required min="1" max="480" step="1" inputmode="numeric"
+                    class="att-input text-center tabular-nums sm:text-left">
+                <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Back later than this shows to admin with the exact minutes late. One lunch per day, no fixed start time.</p>
             </div>
         </div>
 

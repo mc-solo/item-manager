@@ -3,7 +3,7 @@
 
 <div class="att-page max-w-3xl">
     <h1 class="att-title">Attendance</h1>
-    <p class="att-subtitle mb-5">Clock in and out from your own account. Clock in only works inside an approved location area.</p>
+    <p class="att-subtitle mb-5">Clock in and out from your own account, with one lunch break. Clock in and back from lunch only work inside an approved location area.</p>
 
     @if (session('success'))
         <div class="att-alert att-alert-success">{{ session('success') }}</div>
@@ -21,6 +21,7 @@
                     @if ($setting->late_grace_minutes > 0)
                         &middot; late grace {{ $setting->late_grace_minutes }} minutes
                     @endif
+                    &middot; lunch {{ $setting->lunch_allowed_minutes ?? 60 }} minutes
                 </span>
             @else
                 <span class="att-chip">
@@ -33,7 +34,23 @@
             @endif
         </div>
 
-        @if ($openRecord)
+        @if ($openRecord && $openRecord->isOnLunch())
+            <p class="att-stat-label">You are on lunch</p>
+            <p class="mt-1 text-3xl font-bold text-neutral-900 tabular-nums dark:text-neutral-100">
+                Since {{ $openRecord->lunchOutShopTime()->format('H:i') }}
+            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+                <span>Be back by <span class="font-semibold text-neutral-900 tabular-nums dark:text-neutral-100">{{ $openRecord->expectedLunchReturnShopTime()->format('H:i') }}</span>
+                    ({{ $openRecord->lunchAllowedMinutes() }} minutes allowed)</span>
+                <span data-lunch-timer data-lunch-out-ms="{{ $openRecord->lunch_out_at->getTimestampMs() }}"
+                    data-lunch-allowed="{{ $openRecord->lunchAllowedMinutes() }}"
+                    class="font-medium text-neutral-900 tabular-nums dark:text-neutral-100">{{ \App\Models\AttendanceRecord::formatMinutes($openRecord->lunchMinutesSoFar()) }} so far</span>
+                @if ($openRecord->lunchOverdueMinutes() > 0)
+                    <span class="att-badge att-badge-late" data-lunch-overdue>{{ $openRecord->lunchOverdueMinutes() }}m over, admin can see this</span>
+                @endif
+                <span>worked {{ \App\Models\AttendanceRecord::formatMinutes($openRecord->workedMinutes()) }} so far, paused on lunch</span>
+            </div>
+        @elseif ($openRecord)
             <p class="att-stat-label">You are clocked in</p>
             <p class="mt-1 text-3xl font-bold text-neutral-900 tabular-nums dark:text-neutral-100">
                 Since {{ $openRecord->clockInShopTime()->format('H:i') }}
@@ -45,7 +62,14 @@
                 @elseif ($openRecord->is_working_day)
                     <span class="att-badge att-badge-ontime">On time</span>
                 @endif
-                <span>worked <span class="font-medium text-neutral-900 tabular-nums dark:text-neutral-100" data-worked-duration data-clock-in-ms="{{ $openRecord->clock_in_at->getTimestampMs() }}">{{ \App\Models\AttendanceRecord::formatMinutes($openRecord->workedMinutes()) }}</span> so far</span>
+                <span>worked <span class="font-medium text-neutral-900 tabular-nums dark:text-neutral-100" data-worked-duration data-clock-in-ms="{{ $openRecord->clock_in_at->getTimestampMs() + ($openRecord->lunch_duration_minutes ?? 0) * 60000 }}">{{ \App\Models\AttendanceRecord::formatMinutes($openRecord->workedMinutes()) }}</span> so far</span>
+                @if ($openRecord->hasCompletedLunch())
+                    <span>lunch {{ $openRecord->lunchOutShopTime()->format('H:i') }} to {{ $openRecord->lunchInShopTime()->format('H:i') }}
+                        ({{ \App\Models\AttendanceRecord::formatMinutes($openRecord->lunch_duration_minutes) }})</span>
+                    @if ($openRecord->isLateBackFromLunch())
+                        <span class="att-badge att-badge-late">Back from lunch {{ $openRecord->lunch_late_minutes }}m late</span>
+                    @endif
+                @endif
             </div>
         @elseif ($todayRecords->isNotEmpty())
             <p class="att-stat-label">Today</p>
@@ -69,7 +93,7 @@
                     <span class="mt-1.5 size-2 shrink-0 rounded-full bg-neutral-400" data-location-dot aria-hidden="true"></span>
                     <span data-location-title>Checking your location...</span>
                 </p>
-                <p class="mt-1 pl-4 leading-relaxed break-words text-neutral-500 dark:text-neutral-400" data-location-detail>Allow location access when your browser asks. Your position is only sent when you clock in or out.</p>
+                <p class="mt-1 pl-4 leading-relaxed break-words text-neutral-500 dark:text-neutral-400" data-location-detail>Allow location access when your browser asks. Your position is only sent when you clock in or out, or start and end lunch.</p>
                 <button type="button" data-location-retry
                     class="mt-3 ml-4 hidden min-h-11 w-[calc(100%-1rem)] rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 sm:w-auto dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800">
                     Try location again
@@ -88,14 +112,39 @@
                     </button>
                     <p class="mt-2 text-center text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">The button turns on once your location is found. The server checks the area again when you tap it.</p>
                 </form>
+            @elseif ($openRecord->isOnLunch())
+                <form method="POST" action="{{ route('attendance.lunch-in') }}" class="mt-4" data-attendance-form>
+                    @csrf
+                    <input type="hidden" name="latitude" data-latitude>
+                    <input type="hidden" name="longitude" data-longitude>
+                    <input type="hidden" name="accuracy_meters" data-accuracy>
+                    <button type="submit" data-clock-in-button disabled
+                        class="att-btn att-btn-primary min-h-14 w-full text-base">
+                        Back from lunch
+                    </button>
+                    <p class="mt-2 text-center text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">Clock back in inside the approved area, by {{ $openRecord->expectedLunchReturnShopTime()->format('H:i') }}. Later than that is shown to admin with the exact minutes late.</p>
+                </form>
             @else
-                <form method="POST" action="{{ route('attendance.clock-out') }}" class="mt-4" data-attendance-form>
+                @if ($openRecord->lunch_out_at === null)
+                    <form method="POST" action="{{ route('attendance.lunch-out') }}" class="mt-4" data-attendance-form>
+                        @csrf
+                        <input type="hidden" name="latitude" data-latitude>
+                        <input type="hidden" name="longitude" data-longitude>
+                        <input type="hidden" name="accuracy_meters" data-accuracy>
+                        <button type="submit"
+                            class="att-btn att-btn-primary min-h-14 w-full text-base">
+                            Start lunch
+                        </button>
+                        <p class="mt-2 text-center text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">One lunch break, {{ $openRecord->lunchAllowedMinutes() }} minutes allowed. Starting lunch outside the approved area is flagged for admin review.</p>
+                    </form>
+                @endif
+                <form method="POST" action="{{ route('attendance.clock-out') }}" class="mt-3" data-attendance-form>
                     @csrf
                     <input type="hidden" name="latitude" data-latitude>
                     <input type="hidden" name="longitude" data-longitude>
                     <input type="hidden" name="accuracy_meters" data-accuracy>
                     <button type="submit"
-                        class="att-btn att-btn-primary min-h-14 w-full text-base">
+                        class="att-btn {{ $openRecord->lunch_out_at === null ? 'att-btn-secondary' : 'att-btn-primary' }} min-h-14 w-full text-base">
                         Clock out
                     </button>
                     <p class="mt-2 text-center text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">Clocking out outside the approved area is allowed, but it is flagged for admin review.</p>
@@ -131,10 +180,24 @@
                                 </p>
                             </div>
                             <span class="att-badge att-badge-muted shrink-0">
-                                {{ $record->isOpen() ? 'Clocked in' : \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes) }}
+                                {{ $record->isOnLunch() ? 'On lunch' : ($record->isOpen() ? 'Clocked in' : \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes)) }}
                             </span>
                         </div>
-                        @if ($record->late_minutes > 0 || $record->early_leave_minutes > 0 || $record->overtime_minutes > 0 || ($record->is_working_day && $record->late_minutes !== null))
+                        @if ($record->lunch_out_at)
+                            <p class="mt-2 text-xs leading-relaxed text-neutral-500 tabular-nums dark:text-neutral-400">
+                                Lunch {{ $record->lunchOutShopTime()->format('H:i') }}
+                                @if ($record->lunch_in_at)
+                                    to {{ $record->lunchInShopTime()->format('H:i') }}
+                                    ({{ \App\Models\AttendanceRecord::formatMinutes($record->lunch_duration_minutes) }},
+                                    allowed {{ $record->lunchAllowedMinutes() }}m)
+                                    &middot; gross {{ \App\Models\AttendanceRecord::formatMinutes($record->grossMinutes()) }},
+                                    net worked {{ \App\Models\AttendanceRecord::formatMinutes($record->workedMinutes()) }}
+                                @else
+                                    &middot; expected back {{ $record->expectedLunchReturnShopTime()->format('H:i') }}
+                                @endif
+                            </p>
+                        @endif
+                        @if ($record->late_minutes > 0 || $record->early_leave_minutes > 0 || $record->overtime_minutes > 0 || $record->isLateBackFromLunch() || ($record->is_working_day && $record->late_minutes !== null))
                             <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                 @if ($record->late_minutes > 0)
                                     <span class="att-badge att-badge-late">Late {{ $record->late_minutes }}m</span>
@@ -143,6 +206,9 @@
                                 @endif
                                 @if ($record->early_leave_minutes > 0)
                                     <span class="att-badge att-badge-muted">Left {{ $record->early_leave_minutes }}m early</span>
+                                @endif
+                                @if ($record->isLateBackFromLunch())
+                                    <span class="att-badge att-badge-late">Back from lunch {{ $record->lunch_late_minutes }}m late</span>
                                 @endif
                                 @if ($record->overtime_minutes > 0)
                                     <span class="att-badge att-badge-muted">Overtime {{ $record->overtime_minutes }}m</span>
@@ -278,6 +344,25 @@
             };
             tick();
             setInterval(tick, 30000);
+        }
+
+        var lunchTimer = document.querySelector('[data-lunch-timer]');
+        if (lunchTimer) {
+            var lunchStarted = parseInt(lunchTimer.getAttribute('data-lunch-out-ms'), 10);
+            var lunchAllowed = parseInt(lunchTimer.getAttribute('data-lunch-allowed'), 10);
+            var lunchTick = function () {
+                var minutes = Math.max(0, Math.floor((Date.now() - lunchStarted) / 60000));
+                var text = Math.floor(minutes / 60) + 'h '
+                    + String(minutes % 60).padStart(2, '0') + 'm so far';
+                if (minutes > lunchAllowed) {
+                    text += ', ' + (minutes - lunchAllowed) + 'm over';
+                } else if (minutes < lunchAllowed) {
+                    text += ', ' + (lunchAllowed - minutes) + 'm left';
+                }
+                lunchTimer.textContent = text;
+            };
+            lunchTick();
+            setInterval(lunchTick, 30000);
         }
     })();
 </script>

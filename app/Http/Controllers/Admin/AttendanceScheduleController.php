@@ -30,6 +30,7 @@ class AttendanceScheduleController extends Controller
             'start_time' => ['required', 'regex:/^([01][0-9]|2[0-3]):[0-5][0-9]$/'],
             'end_time' => ['required', 'regex:/^([01][0-9]|2[0-3]):[0-5][0-9]$/'],
             'late_grace_minutes' => ['required', 'integer', 'min:0', 'max:240'],
+            'lunch_allowed_minutes' => ['sometimes', 'integer', 'min:1', 'max:480'],
         ], [
             'start_time.regex' => 'Start time must be 24-hour format, for example 08:30.',
             'end_time.regex' => 'End time must be 24-hour format, for example 18:30.',
@@ -50,6 +51,9 @@ class AttendanceScheduleController extends Controller
             'start_time' => $validated['start_time'],
             'end_time' => $validated['end_time'],
             'late_grace_minutes' => $validated['late_grace_minutes'],
+            'lunch_allowed_minutes' => $validated['lunch_allowed_minutes']
+                ?? $setting->lunch_allowed_minutes
+                ?? \App\Models\AttendanceSetting::DEFAULT_LUNCH_ALLOWED_MINUTES,
             'updated_by' => $request->user()->id,
         ]);
 
@@ -58,7 +62,8 @@ class AttendanceScheduleController extends Controller
             'event_type' => AttendanceEvent::TYPE_SCHEDULE_UPDATED,
             'result' => AttendanceEvent::RESULT_SUCCESS,
             'reason' => $setting->fresh()->scheduleLabel().', late grace '
-                .$setting->fresh()->late_grace_minutes.' minutes',
+                .$setting->fresh()->late_grace_minutes.' minutes, lunch allowed '
+                .$setting->fresh()->lunch_allowed_minutes.' minutes',
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);

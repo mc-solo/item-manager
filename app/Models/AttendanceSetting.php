@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Singleton attendance schedule, adjustable by admin.
  *
- * Defaults: Monday to Saturday, 08:30 to 18:30, no late grace.
+ * Defaults: Monday to Saturday, 08:30 to 18:30, no late grace,
+ * 60 minutes allowed for lunch.
  * Times are 24-hour shop wall times in Africa/Addis_Ababa.
  * Changing the schedule only affects future clock ins; existing
  * records keep the snapshot taken when they clocked in.
@@ -34,11 +35,14 @@ class AttendanceSetting extends Model
 
     public const DEFAULT_END_TIME = '18:30';
 
+    public const DEFAULT_LUNCH_ALLOWED_MINUTES = 60;
+
     protected $fillable = [
         'working_days',
         'start_time',
         'end_time',
         'late_grace_minutes',
+        'lunch_allowed_minutes',
         'updated_by',
     ];
 
@@ -47,6 +51,7 @@ class AttendanceSetting extends Model
         return [
             'working_days' => 'array',
             'late_grace_minutes' => 'integer',
+            'lunch_allowed_minutes' => 'integer',
         ];
     }
 
@@ -57,6 +62,7 @@ class AttendanceSetting extends Model
             'start_time' => self::DEFAULT_START_TIME,
             'end_time' => self::DEFAULT_END_TIME,
             'late_grace_minutes' => 0,
+            'lunch_allowed_minutes' => self::DEFAULT_LUNCH_ALLOWED_MINUTES,
         ]);
     }
 

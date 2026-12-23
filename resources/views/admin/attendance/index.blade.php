@@ -16,8 +16,9 @@
         </div>
         <p class="att-subtitle">
             Today and history for every employee. Schedule: {{ $setting->scheduleLabel() }},
-            late grace {{ $setting->late_grace_minutes }} minutes. All times are 24-hour format.
-            Salary and break rules are not applied.
+            late grace {{ $setting->late_grace_minutes }} minutes,
+            lunch allowed {{ $setting->lunch_allowed_minutes ?? 60 }} minutes.
+            All times are 24-hour format. Worked time is net of lunch. Salary rules are not applied.
         </p>
     </div>
 
@@ -43,18 +44,20 @@
         </div>
     @endif
 
-    <div class="mb-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+    <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-8">
         @foreach ([
             'Expected today' => $summary['expected'],
             'Clocked in now' => $summary['clocked_in'],
             'Clocked out' => $summary['clocked_out'],
             'Absent / not yet in' => $summary['not_yet_in'],
             'Late today' => $summary['late'],
+            'On lunch now' => $summary['on_lunch'] ?? 0,
+            'Back from lunch late' => $summary['lunch_late'] ?? 0,
             'Flagged today' => $summary['flagged'],
         ] as $label => $value)
             <div class="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <p class="text-[11px] leading-tight font-medium text-neutral-500 dark:text-neutral-400">{{ $label }}</p>
-                <p class="mt-1 text-xl font-bold tabular-nums sm:text-2xl {{ $label === 'Late today' && $value > 0 ? 'text-red-600 dark:text-red-400' : 'text-neutral-900 dark:text-neutral-100' }}">{{ $value }}</p>
+                <p class="mt-1 text-xl font-bold tabular-nums sm:text-2xl {{ in_array($label, ['Late today', 'Back from lunch late'], true) && $value > 0 ? 'text-red-600 dark:text-red-400' : 'text-neutral-900 dark:text-neutral-100' }}">{{ $value }}</p>
             </div>
         @endforeach
     </div>
@@ -63,6 +66,34 @@
         <div class="att-card mb-4 p-3 sm:p-4">
             <h2 class="mb-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Absent / not yet in today</h2>
             <p class="text-sm leading-relaxed break-words text-neutral-500 dark:text-neutral-400">{{ $absentToday->pluck('name')->implode(', ') }}</p>
+        </div>
+    @endif
+
+    @if (($onLunchToday ?? collect())->isNotEmpty() || ($lateBackToday ?? collect())->isNotEmpty())
+        <div class="att-card mb-4 p-3 sm:p-4">
+            <h2 class="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Lunch today</h2>
+            <div class="grid gap-2">
+                @foreach ($onLunchToday as $lunchRecord)
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed break-words text-neutral-700 tabular-nums dark:text-neutral-200">
+                        <span class="font-medium">{{ $lunchRecord->user?->name }}</span>
+                        <span>on lunch since {{ $lunchRecord->lunchOutShopTime()->format('H:i') }},
+                            expected back {{ $lunchRecord->expectedLunchReturnShopTime()->format('H:i') }}
+                            ({{ \App\Models\AttendanceRecord::formatMinutes($lunchRecord->lunchMinutesSoFar()) }} so far)</span>
+                        @if ($lunchRecord->lunchOverdueMinutes() > 0)
+                            <span class="att-badge att-badge-late">{{ $lunchRecord->lunchOverdueMinutes() }}m over lunch</span>
+                        @endif
+                    </p>
+                @endforeach
+                @foreach ($lateBackToday as $lunchRecord)
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed break-words text-neutral-700 tabular-nums dark:text-neutral-200">
+                        <span class="font-medium">{{ $lunchRecord->user?->name }}</span>
+                        <span>lunch {{ $lunchRecord->lunchOutShopTime()->format('H:i') }} to {{ $lunchRecord->lunchInShopTime()->format('H:i') }}
+                            ({{ \App\Models\AttendanceRecord::formatMinutes($lunchRecord->lunch_duration_minutes) }},
+                            allowed {{ $lunchRecord->lunchAllowedMinutes() }}m)</span>
+                        <span class="att-badge att-badge-late">Back from lunch {{ $lunchRecord->lunch_late_minutes }}m late</span>
+                    </p>
+                @endforeach
+            </div>
         </div>
     @endif
 
@@ -116,6 +147,8 @@
                     <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Clocked out</option>
                     <option value="flagged" @selected(($filters['status'] ?? '') === 'flagged')>Flagged</option>
                     <option value="late" @selected(($filters['status'] ?? '') === 'late')>Late</option>
+                    <option value="on_lunch" @selected(($filters['status'] ?? '') === 'on_lunch')>On lunch</option>
+                    <option value="lunch_late" @selected(($filters['status'] ?? '') === 'lunch_late')>Back from lunch late</option>
                 </select>
             </div>
             <div class="min-w-0">
@@ -144,11 +177,19 @@
                         <p class="font-semibold break-words text-neutral-900 dark:text-neutral-100">{{ $record->user?->name }}</p>
                         <p class="text-xs break-words text-neutral-500 dark:text-neutral-400">{{ $record->user ? \App\Models\User::roleLabel($record->user->role) : '' }}</p>
                     </div>
-                    @if (($record->late_minutes ?? 0) > 0)
-                        <span class="att-badge att-badge-late shrink-0">Late {{ $record->late_minutes }}m</span>
-                    @elseif ($record->is_working_day)
-                        <span class="att-badge att-badge-ontime shrink-0">On time</span>
-                    @endif
+                    <span class="flex shrink-0 flex-wrap justify-end gap-1.5">
+                        @if (($record->late_minutes ?? 0) > 0)
+                            <span class="att-badge att-badge-late">Late {{ $record->late_minutes }}m</span>
+                        @elseif ($record->is_working_day)
+                            <span class="att-badge att-badge-ontime">On time</span>
+                        @endif
+                        @if ($record->isOnLunch())
+                            <span class="att-badge att-badge-muted">On lunch</span>
+                        @endif
+                        @if ($record->isLateBackFromLunch())
+                            <span class="att-badge att-badge-late">Back from lunch {{ $record->lunch_late_minutes }}m late</span>
+                        @endif
+                    </span>
                 </div>
 
                 <p class="mt-2 text-[13px] text-neutral-500 tabular-nums dark:text-neutral-400">
@@ -171,7 +212,7 @@
                         <dd class="att-stat-value">{{ $record->clock_out_at ? $record->clockOutShopTime()->format('H:i') : 'Clocked in' }}</dd>
                     </div>
                     <div class="min-w-0 rounded-lg bg-neutral-50 p-1.5 sm:p-2 dark:bg-neutral-800">
-                        <dt class="att-stat-label">Worked</dt>
+                        <dt class="att-stat-label">Net worked</dt>
                         <dd class="att-stat-value">{{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}</dd>
                     </div>
                     <div class="min-w-0 px-2">
@@ -186,7 +227,36 @@
                         <dt class="att-stat-label">Overtime</dt>
                         <dd class="att-stat-value">{{ $record->overtime_minutes !== null ? $record->overtime_minutes.'m' : '-' }}</dd>
                     </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Lunch</dt>
+                        <dd class="att-stat-value tabular-nums">
+                            @if ($record->lunch_out_at)
+                                {{ $record->lunchOutShopTime()->format('H:i') }}&ndash;{{ $record->lunch_in_at ? $record->lunchInShopTime()->format('H:i') : '...' }}
+                            @else
+                                -
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Lunch length</dt>
+                        <dd class="att-stat-value {{ $record->isLateBackFromLunch() || ($record->isOnLunch() && $record->lunchOverdueMinutes() > 0) ? 'text-red-700 dark:text-red-300' : '' }}">
+                            {{ $record->lunch_out_at ? \App\Models\AttendanceRecord::formatMinutes($record->lunchMinutesSoFar()) : '-' }}
+                        </dd>
+                    </div>
+                    <div class="min-w-0 px-2">
+                        <dt class="att-stat-label">Gross</dt>
+                        <dd class="att-stat-value">{{ \App\Models\AttendanceRecord::formatMinutes($record->grossMinutes()) }}</dd>
+                    </div>
                 </dl>
+                @if ($record->isOnLunch())
+                    <p class="mt-2 text-[13px] leading-relaxed text-neutral-500 tabular-nums dark:text-neutral-400">
+                        Expected back {{ $record->expectedLunchReturnShopTime()->format('H:i') }}
+                        (allowed {{ $record->lunchAllowedMinutes() }}m)
+                        @if ($record->lunchOverdueMinutes() > 0)
+                            <span class="att-badge att-badge-late ml-1">{{ $record->lunchOverdueMinutes() }}m over lunch</span>
+                        @endif
+                    </p>
+                @endif
 
                 <div class="mt-3 grid gap-1 text-[13px] leading-relaxed break-words text-neutral-500 tabular-nums dark:text-neutral-400">
                     <p><span class="font-medium text-neutral-700 dark:text-neutral-200">Location:</span> {{ $record->location?->name ?? '-' }}</p>
@@ -195,7 +265,11 @@
                         in {{ $record->clock_in_distance_meters !== null ? round($record->clock_in_distance_meters).'m' : '-' }}
                         / {{ $record->clock_in_accuracy_meters !== null ? round($record->clock_in_accuracy_meters).'m' : '-' }},
                         out {{ $record->clock_out_distance_meters !== null ? round($record->clock_out_distance_meters).'m' : '-' }}
-                        / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}
+                        / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }},
+                        lunch out {{ $record->lunch_out_distance_meters !== null ? round($record->lunch_out_distance_meters).'m' : '-' }}
+                        / {{ $record->lunch_out_accuracy_meters !== null ? round($record->lunch_out_accuracy_meters).'m' : '-' }},
+                        lunch in {{ $record->lunch_in_distance_meters !== null ? round($record->lunch_in_distance_meters).'m' : '-' }}
+                        / {{ $record->lunch_in_accuracy_meters !== null ? round($record->lunch_in_accuracy_meters).'m' : '-' }}
                     </p>
                 </div>
 
@@ -226,21 +300,22 @@
     {{-- Desktop: full table. The wrapper owns any horizontal scrolling,
          so the page itself never overflows. --}}
     <div class="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm lg:block dark:border-neutral-700 dark:bg-neutral-900">
-        <table class="w-full min-w-[900px] text-left text-[13px] leading-snug">
+        <table class="w-full min-w-[896px] table-fixed text-left text-[13px] leading-snug">
             <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] tracking-wide text-neutral-500 uppercase dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
-                    <th class="w-[100px] px-2 py-2.5 font-medium">Employee</th>
-                    <th class="w-[86px] px-2 py-2.5 font-medium">Date</th>
-                    <th class="w-[92px] px-2 py-2.5 font-medium">Expected</th>
-                    <th class="w-[88px] px-2 py-2.5 font-medium">Clock in</th>
+                    <th class="w-[82px] px-2 py-2.5 font-medium">Employee</th>
+                    <th class="w-[74px] px-2 py-2.5 font-medium">Date</th>
+                    <th class="w-[80px] px-2 py-2.5 font-medium">Expected</th>
+                    <th class="w-[74px] px-2 py-2.5 font-medium">Clock in</th>
                     <th class="w-[84px] px-2 py-2.5 font-medium">Clock out</th>
-                    <th class="w-[60px] px-2 py-2.5 font-medium">Worked</th>
-                    <th class="w-[46px] px-2 py-2.5 font-medium">Late</th>
-                    <th class="w-[76px] px-2 py-2.5 font-medium">Early / overtime</th>
-                    <th class="w-[104px] px-2 py-2.5 font-medium">Location</th>
-                    <th class="w-[112px] px-2 py-2.5 font-medium">Status / flags</th>
+                    <th class="w-[104px] px-2 py-2.5 font-medium">Lunch</th>
+                    <th class="w-[68px] px-2 py-2.5 font-medium">Net worked</th>
+                    <th class="w-[40px] px-2 py-2.5 font-medium">Late</th>
+                    <th class="w-[66px] px-2 py-2.5 font-medium">Early / overtime</th>
+                    <th class="w-[84px] px-2 py-2.5 font-medium">Location</th>
+                    <th class="w-[82px] px-2 py-2.5 font-medium">Status / flags</th>
                     @can('manage-attendance')
-                        <th class="w-[68px] px-2 py-2.5 font-medium">Correct</th>
+                        <th class="w-[60px] px-2 py-2.5 font-medium">Correct</th>
                     @endcan
                 </tr>
             </thead>
@@ -274,7 +349,25 @@
                                 <span class="att-badge att-badge-muted">Clocked in</span>
                             @endif
                         </td>
-                        <td class="px-2 py-2.5 whitespace-nowrap text-neutral-700 tabular-nums dark:text-neutral-200">{{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}</td>
+                        <td class="px-2 py-2.5 text-neutral-700 tabular-nums dark:text-neutral-200">
+                            @if ($record->lunch_out_at)
+                                <span class="block whitespace-nowrap">{{ $record->lunchOutShopTime()->format('H:i') }}&ndash;{{ $record->lunch_in_at ? $record->lunchInShopTime()->format('H:i') : 'on lunch' }}</span>
+                                <span class="block whitespace-nowrap text-neutral-500 dark:text-neutral-400">{{ \App\Models\AttendanceRecord::formatMinutes($record->lunchMinutesSoFar()) }} of {{ $record->lunchAllowedMinutes() }}m</span>
+                                @if ($record->isLateBackFromLunch())
+                                    <span class="att-badge att-badge-late mt-1">Back {{ $record->lunch_late_minutes }}m late</span>
+                                @elseif ($record->isOnLunch() && $record->lunchOverdueMinutes() > 0)
+                                    <span class="att-badge att-badge-late mt-1">{{ $record->lunchOverdueMinutes() }}m over</span>
+                                @elseif ($record->isOnLunch())
+                                    <span class="att-badge att-badge-muted mt-1">On lunch</span>
+                                @endif
+                            @else
+                                <span class="text-neutral-500 dark:text-neutral-400">-</span>
+                            @endif
+                        </td>
+                        <td class="px-2 py-2.5 whitespace-nowrap text-neutral-700 tabular-nums dark:text-neutral-200">
+                            {{ \App\Models\AttendanceRecord::formatMinutes($record->duration_minutes ?? $record->workedMinutes()) }}
+                            <span class="block text-[11px] text-neutral-500 dark:text-neutral-400">gross {{ \App\Models\AttendanceRecord::formatMinutes($record->grossMinutes()) }}</span>
+                        </td>
                         <td class="px-2 py-2.5 tabular-nums {{ ($record->late_minutes ?? 0) > 0 ? 'bg-red-50 font-bold text-red-700 dark:bg-red-950 dark:text-red-300' : 'text-neutral-700 dark:text-neutral-200' }}">
                             {{ $record->late_minutes !== null ? $record->late_minutes.'m' : '-' }}
                         </td>
@@ -288,7 +381,11 @@
                                 In {{ $record->clock_in_distance_meters !== null ? round($record->clock_in_distance_meters).'m' : '-' }}
                                 / {{ $record->clock_in_accuracy_meters !== null ? round($record->clock_in_accuracy_meters).'m' : '-' }}<br>
                                 Out {{ $record->clock_out_distance_meters !== null ? round($record->clock_out_distance_meters).'m' : '-' }}
-                                / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}
+                                / {{ $record->clock_out_accuracy_meters !== null ? round($record->clock_out_accuracy_meters).'m' : '-' }}<br>
+                                Lunch out {{ $record->lunch_out_distance_meters !== null ? round($record->lunch_out_distance_meters).'m' : '-' }}
+                                / {{ $record->lunch_out_accuracy_meters !== null ? round($record->lunch_out_accuracy_meters).'m' : '-' }}<br>
+                                Lunch in {{ $record->lunch_in_distance_meters !== null ? round($record->lunch_in_distance_meters).'m' : '-' }}
+                                / {{ $record->lunch_in_accuracy_meters !== null ? round($record->lunch_in_accuracy_meters).'m' : '-' }}
                             </span>
                         </td>
                         <td class="px-2 py-2.5">
@@ -309,7 +406,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="11" class="px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">No attendance records match these filters.</td>
+                        <td colspan="12" class="px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">No attendance records match these filters.</td>
                     </tr>
                 @endforelse
             </tbody>

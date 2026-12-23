@@ -15,6 +15,10 @@ class AttendanceEvent extends Model
 
     public const TYPE_CLOCK_OUT = 'clock_out';
 
+    public const TYPE_LUNCH_OUT = 'lunch_out';
+
+    public const TYPE_LUNCH_IN = 'lunch_in';
+
     public const TYPE_CORRECTION = 'correction';
 
     public const TYPE_LOCATION_CREATED = 'location_created';
@@ -28,6 +32,8 @@ class AttendanceEvent extends Model
     public const TYPE_LABELS = [
         self::TYPE_CLOCK_IN => 'Clock in',
         self::TYPE_CLOCK_OUT => 'Clock out',
+        self::TYPE_LUNCH_OUT => 'Lunch out',
+        self::TYPE_LUNCH_IN => 'Back from lunch',
         self::TYPE_CORRECTION => 'Correction',
         self::TYPE_LOCATION_CREATED => 'Location added',
         self::TYPE_LOCATION_UPDATED => 'Location updated',

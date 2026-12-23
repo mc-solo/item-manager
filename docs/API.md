@@ -67,6 +67,8 @@ login and named `flutter-app`.
 | GET | `/api/v1/attendance` | Yes | Today status, schedule, active locations and own history (`use_attendance` only) |
 | POST | `/api/v1/attendance/clock-in` | Yes | Clock in inside an active location (`use_attendance` only) |
 | POST | `/api/v1/attendance/clock-out` | Yes | Clock out, location evidence optional (`use_attendance` only) |
+| POST | `/api/v1/attendance/lunch-out` | Yes | Start lunch, location evidence optional (`use_attendance` only) |
+| POST | `/api/v1/attendance/lunch-in` | Yes | Back from lunch inside an active location (`use_attendance` only) |
 | GET | `/api/v1/admin/attendance` | Yes | Today summary, absent list and filtered records (`view_all_attendance` only) |
 | GET | `/api/v1/admin/attendance/events` | Yes | Attendance audit event log (`view_all_attendance` only) |
 | GET | `/api/v1/admin/attendance/locations` | Yes | All attendance locations (`view_all_attendance` or `manage_attendance`) |
@@ -337,13 +339,15 @@ Response `200`:
 ### Attendance
 
 Location based attendance, mirroring the web attendance pages. Clock
-in and out, corrections and every admin write go through the same
+in and out, lunch out and back, corrections and every admin write
+go through the same
 shared service as the web, so geofence, duplicate, flag, event log
 and correction audit rules are identical. See
 [`ATTENDANCE.md`](ATTENDANCE.md) for the rules themselves: default
-schedule Monday to Saturday 08:30 to 18:30 (24-hour), default
-location radius 50 meters, GPS accuracy allowance capped at
-30 meters, late shown in red on the web. CSV export is web-only;
+schedule Monday to Saturday 08:30 to 18:30 (24-hour), one lunch
+break allowed 60 minutes by default, default location radius
+50 meters, GPS accuracy allowance capped at 30 meters, late and
+late back from lunch shown in red on the web. CSV export is web-only;
 there is no API export endpoint.
 
 Permissions are the per-user toggles: employee endpoints need
@@ -363,7 +367,8 @@ Authorization: Bearer <token>
 
 History filters: `date_from`, `date_to` (shop-timezone attendance
 dates, `Y-m-d`), `status` (one of `open`, `closed`, `clocked_in`,
-`clocked_out`, `flagged`, `late`), `flagged` (boolean), `per_page`
+`clocked_out`, `flagged`, `late`, `on_lunch`, `lunch_late`),
+`flagged` (boolean), `per_page`
 (default 20, min 1, max 100) and `page`. Response `200`: `data`
 holds `today`, `schedule`, `locations` (active only) and `history`;
 the top-level `meta` is the history pagination
@@ -380,7 +385,7 @@ the top-level `meta` is the history pagination
       "open_record": {"...record, see below...": "..."},
       "records": [{"...record...": "..."}]
     },
-    "schedule": {"working_days": [1, 2, 3, 4, 5, 6], "working_day_labels": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "start_time": "08:30", "end_time": "18:30", "late_grace_minutes": 0, "timezone": "Africa/Addis_Ababa", "label": "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, 08:30 to 18:30", "is_working_day_today": true},
+    "schedule": {"working_days": [1, 2, 3, 4, 5, 6], "working_day_labels": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "start_time": "08:30", "end_time": "18:30", "late_grace_minutes": 0, "lunch_allowed_minutes": 60, "timezone": "Africa/Addis_Ababa", "label": "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, 08:30 to 18:30", "is_working_day_today": true},
     "locations": [{"id": 1, "name": "Main workplace", "latitude": 9.0, "longitude": 38.75, "radius_meters": 50, "is_active": true, "created_at": "2026-12-21T05:00:00.000000Z", "updated_at": "2026-12-21T05:00:00.000000Z"}],
     "history": [{"...record...": "..."}]
   },
@@ -388,7 +393,8 @@ the top-level `meta` is the history pagination
 }
 ```
 
-`today.status` is `clocked_in`, `clocked_out` or `not_clocked_in`;
+`today.status` is `clocked_in`, `on_lunch`, `clocked_out` or
+`not_clocked_in`;
 `today.open_record` is the open record or `null`, and
 `today.records` are today's own records, newest first.
 
@@ -428,7 +434,33 @@ the record for admin review instead of blocking the clock out.
 Response `200` with `message` (for example
 `Clocked out at 18:31. Worked 10h 07m.`) and `data`, the closed
 record. With no open record the response is `422` with
-`code: "not_clocked_in"`.
+`code: "not_clocked_in"`; while on lunch it is `422` with
+`code: "on_lunch"`, clock back in from lunch first.
+
+#### Lunch out and back
+
+```
+POST /api/v1/attendance/lunch-out
+POST /api/v1/attendance/lunch-in
+Authorization: <redacted>
+Content-Type: application/json
+
+{"latitude": 9.0, "longitude": 38.75, "accuracy": 12}
+```
+
+One lunch break per record, no fixed start time. Lunch out
+follows clock out rules: location evidence optional, missing or
+outside evidence flagged, never blocked. Lunch in follows clock
+in rules: `latitude` and `longitude` required, return must be
+inside an active geofence. Allowed length is the record snapshot
+from the schedule (`lunch_allowed_minutes`, default 60);
+exactly the allowed length is on time, longer returns
+`lunch_late_minutes` with the exact minutes late and flags the
+record for admin. Both return `200` with `message` and `data`,
+the record. Blocked attempts return `422` with a stable `code`:
+`not_clocked_in`, `not_on_lunch`, `already_on_lunch`,
+`lunch_already_taken`, `outside_geofence` or
+`no_active_location`.
 
 #### Attendance record shape
 
@@ -447,6 +479,7 @@ instants in the shop timezone (`Africa/Addis_Ababa`), with
   "is_working_day": true,
   "status": "clocked_out",
   "is_open": false,
+  "is_on_lunch": false,
   "clock_in_at": "2026-12-21T05:54:00.000000Z",
   "clock_in_local_datetime": "2026-12-21 08:54:00",
   "clock_in_local_time": "08:54",
@@ -463,8 +496,25 @@ instants in the shop timezone (`Africa/Addis_Ababa`), with
   "early_arrival_minutes": 0,
   "early_leave_minutes": 0,
   "overtime_minutes": 1,
-  "duration_minutes": 577,
-  "worked_minutes": 577,
+  "duration_minutes": 517,
+  "worked_minutes": 517,
+  "net_worked_minutes": 517,
+  "gross_duration_minutes": 577,
+  "gross_worked_minutes": 577,
+  "lunch_allowed_minutes": 60,
+  "lunch_out_at": "2026-12-21T10:00:00.000000Z",
+  "lunch_out_local_datetime": "2026-12-21 13:00:00",
+  "lunch_out_local_time": "13:00",
+  "lunch_in_at": "2026-12-21T11:00:00.000000Z",
+  "lunch_in_local_datetime": "2026-12-21 14:00:00",
+  "lunch_in_local_time": "14:00",
+  "expected_lunch_return_at": "2026-12-21T11:00:00.000000Z",
+  "expected_lunch_return_local_time": "14:00",
+  "lunch_duration_minutes": 60,
+  "lunch_minutes_so_far": 60,
+  "lunch_late_minutes": 0,
+  "lunch_overdue_minutes": 0,
+  "is_late_back_from_lunch": false,
   "flags": [],
   "flag_labels": [],
   "is_flagged": false,
@@ -478,6 +528,14 @@ instants in the shop timezone (`Africa/Addis_Ababa`), with
   "clock_out_longitude": 38.75,
   "clock_out_accuracy_meters": 10,
   "clock_out_distance_meters": 9,
+  "lunch_out_latitude": 9.0,
+  "lunch_out_longitude": 38.75,
+  "lunch_out_accuracy_meters": 12,
+  "lunch_out_distance_meters": 8,
+  "lunch_in_latitude": 9.0,
+  "lunch_in_longitude": 38.75,
+  "lunch_in_accuracy_meters": 10,
+  "lunch_in_distance_meters": 9,
   "created_at": "2026-12-21T05:54:00.000000Z",
   "updated_at": "2026-12-21T15:31:00.000000Z"
 }
@@ -485,9 +543,10 @@ instants in the shop timezone (`Africa/Addis_Ababa`), with
 
 Notes:
 
-- `status` is `clocked_in` while open, then `clocked_out`;
-  `is_open` says the same as a boolean. Open records have `null`
-  clock out fields, and `worked_minutes` counts up to now.
+- `status` is `clocked_in` while open, `on_lunch` while on
+  lunch, then `clocked_out`; `is_open` and `is_on_lunch` say the
+  same as booleans. Open records have `null` clock out fields,
+  and `worked_minutes` counts up to now, pausing while on lunch.
 - `expected_start_at` / `expected_end_at`, `is_working_day` and
   `late_grace_minutes` are the schedule snapshot taken at clock
   in, so later schedule changes never rewrite a record.
@@ -495,16 +554,23 @@ Notes:
   the web shows late with a red badge, for example "Late 24m".
   `early_arrival_minutes`, `early_leave_minutes` and
   `overtime_minutes` follow the same snapshot. `duration_minutes`
-  is the stored closed duration, `worked_minutes` the worked total
-  (live while open).
+  is the stored net worked minutes once closed (gross minus
+  lunch, `null` while open); `worked_minutes` and
+  `net_worked_minutes` are the same net figure live, and
+  `gross_duration_minutes` / `gross_worked_minutes` include lunch.
+  Lunch fields are `null` on records with no lunch, where net
+  equals gross. `lunch_overdue_minutes` is live while still out.
 - `flags` holds flag codes, `flag_labels` their readable labels,
   `is_flagged` is true when any flag is present.
 - Employee responses never include IP address or user agent.
   Admin responses add `clock_in_ip`, `clock_in_user_agent`,
-  `clock_out_ip`, `clock_out_user_agent` and `corrections`, the
-  audit rows (`id`, `corrected_by`, `corrector`,
-  `original_clock_in_at`, `corrected_clock_in_at`,
-  `original_clock_out_at`, `corrected_clock_out_at`, `reason`,
+  `clock_out_ip`, `clock_out_user_agent`, `lunch_out_ip`,
+  `lunch_out_user_agent`, `lunch_in_ip`, `lunch_in_user_agent`
+  and `corrections`, the audit rows (`id`, `corrected_by`,
+  `corrector`, `original_clock_in_at`, `corrected_clock_in_at`,
+  `original_clock_out_at`, `corrected_clock_out_at`,
+  `original_lunch_out_at`, `corrected_lunch_out_at`,
+  `original_lunch_in_at`, `corrected_lunch_in_at`, `reason`,
   `created_at`).
 
 #### Admin report
@@ -524,7 +590,12 @@ the records pagination.
 
 `summary` is for today: `date`, `timezone`, `is_working_day`,
 `expected`, `clocked_in`, `clocked_out`, `not_yet_in`, `late`,
-`flagged` and `absent` (employee summaries: `id`, `name`,
+`flagged`, `on_lunch`, `lunch_late`, `on_lunch_now` (employee,
+lunch out and expected return local times, allowed, minutes so
+far and live `lunch_overdue_minutes`),
+`late_back_from_lunch_today` (employee, lunch times, duration,
+allowed and exact `lunch_late_minutes`) and `absent` (employee
+summaries: `id`, `name`,
 `username`, `role`). Expected employees are the ones holding
 `use_attendance`, whatever their role; on a non-working day
 `expected` is 0 and `absent` is empty. `absent_for_date` is
@@ -540,7 +611,7 @@ Authorization: Bearer <token>
 
 Needs `view_all_attendance`. Filters: `employee_id` (`user_id`
 alias), `actor_id`, `event_type` (one of `clock_in`, `clock_out`,
-`correction`, `location_created`, `location_updated`,
+`lunch_out`, `lunch_in`, `correction`, `location_created`, `location_updated`,
 `location_toggled`, `schedule_updated`), `result` (one of
 `success`, `blocked`, `flagged`), `date_from`, `date_to` (shop
 dates, covering the whole shop day), `per_page` (default 50, max
@@ -593,17 +664,19 @@ PUT /api/v1/admin/attendance/schedule
 
 Reading needs `view_all_attendance` or `manage_attendance`;
 writing needs `manage_attendance`. Both return the schedule shape
-shown under Own attendance. Update body (full replace, all fields
-required):
+shown under Own attendance. Update body (full replace;
+`lunch_allowed_minutes` may be omitted to keep the current
+value):
 
 ```json
-{"working_days": [1, 2, 3, 4, 5, 6], "start_time": "08:30", "end_time": "18:30", "late_grace_minutes": 0}
+{"working_days": [1, 2, 3, 4, 5, 6], "start_time": "08:30", "end_time": "18:30", "late_grace_minutes": 0, "lunch_allowed_minutes": 60}
 ```
 
 `working_days` uses ISO day numbers, 1 Monday to 7 Sunday, at
 least one day. `start_time` and `end_time` are 24-hour `HH:MM`
 shop times and the end must be after the start.
-`late_grace_minutes` is an integer from 0 to 240. Response `200`
+`late_grace_minutes` is an integer from 0 to 240 and
+`lunch_allowed_minutes` an integer from 1 to 480. Response `200`
 with `message` and `data`. Existing records keep their schedule
 snapshot, and the change writes an event log row.
 
@@ -615,16 +688,20 @@ POST /api/v1/admin/attendance/records/7/correction
 Authorization: Bearer <token>
 Content-Type: application/json
 
-{"clock_in_at": "2026-12-21 08:30", "clock_out_at": "2026-12-21 18:30", "reason": "Forgot to clock in on arrival."}
+{"clock_in_at": "2026-12-21 08:30", "clock_out_at": "2026-12-21 18:30", "lunch_out_at": "2026-12-21 13:00", "lunch_in_at": "2026-12-21 14:00", "reason": "Forgot to clock in on arrival."}
 ```
 
 Needs `manage_attendance`. `clock_in_at` is required;
 `clock_out_at` may be omitted or `null` to leave the record open;
-`reason` is required, max 255 characters. Each time may be ISO
+`reason` is required, max 255 characters. Lunch is only corrected
+when `lunch_out_at` or `lunch_in_at` is sent: give both to set
+lunch (inside the clock in/out window, return after start), or
+both `null` to clear it; omit both to keep the existing lunch. Each time may be ISO
 8601 with an offset (for example `2026-12-21T05:30:00Z`) or a
 naive local datetime (`2026-12-21 08:30` or `2026-12-21T08:30`),
-which is read as shop timezone wall time. Late and worked minutes
-are recalculated against the record schedule snapshot. Response
+which is read as shop timezone wall time. Late, lunch, late-back
+and net worked minutes are recalculated against the record
+schedule snapshot. Response
 `200` with `message` and `data`, the corrected record in admin
 shape, including the new correction audit row with the original
 and corrected times.
@@ -636,16 +713,20 @@ and corrected times.
 | 401 | No token or bad token | `{"message": "Unauthenticated."}` |
 | 403 | Signed in without the needed attendance toggle | `{"message": "You do not have permission to use attendance."}` (wording varies by endpoint) |
 | 422 | Validation failed | Laravel shape: `message` plus field `errors` |
-| 422 | Clock in blocked, or clock out with no open record | `message`, stable `code` and `errors`, see below |
+| 422 | Clock or lunch action blocked | `message`, stable `code` and `errors`, see below |
 
-Clock in and clock out `422` codes:
+Clock and lunch `422` codes:
 
 | `code` | When | Extra fields |
 | --- | --- | --- |
 | `outside_geofence` | Position is outside every active location radius | `distance_meters` and `radius_meters` for the nearest active location, plus `accuracy_meters` and `location` (`id`, `name`, `radius_meters`) |
 | `already_clocked_in` | An open record already exists | None |
 | `no_active_location` | No active attendance location is configured | None |
-| `not_clocked_in` | Clock out with no open record | None |
+| `not_clocked_in` | Clock out or lunch out with no open record | None |
+| `on_lunch` | Clock out while on lunch | None |
+| `not_on_lunch` | Lunch in without starting lunch | None |
+| `already_on_lunch` | Lunch out while already on lunch | None |
+| `lunch_already_taken` | Second lunch, or lunch in after returning | None |
 
 Example blocked clock in:
 

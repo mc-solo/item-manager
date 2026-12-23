@@ -44,6 +44,35 @@
                     class="att-input px-2 tabular-nums">
             </div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+                <label class="att-label text-xs">Lunch out date</label>
+                <input type="date" name="lunch_out_date"
+                    value="{{ $record->lunchOutShopTime()?->format('Y-m-d') }}"
+                    class="att-input px-1.5 text-sm sm:px-2">
+            </div>
+            <div class="min-w-0">
+                <label class="att-label text-xs">Time (24-hour)</label>
+                <input type="text" name="lunch_out_time" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="13:00" inputmode="numeric"
+                    value="{{ $record->lunchOutShopTime()?->format('H:i') }}"
+                    class="att-input px-2 tabular-nums">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+                <label class="att-label text-xs">Back from lunch date</label>
+                <input type="date" name="lunch_in_date"
+                    value="{{ $record->lunchInShopTime()?->format('Y-m-d') }}"
+                    class="att-input px-1.5 text-sm sm:px-2">
+            </div>
+            <div class="min-w-0">
+                <label class="att-label text-xs">Time (24-hour)</label>
+                <input type="text" name="lunch_in_time" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="14:00" inputmode="numeric"
+                    value="{{ $record->lunchInShopTime()?->format('H:i') }}"
+                    class="att-input px-2 tabular-nums">
+            </div>
+        </div>
+        <p class="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">Leave all lunch fields empty to clear lunch. Give both lunch out and return to set it.</p>
         <div class="min-w-0">
             <label class="att-label text-xs">Reason</label>
             <input type="text" name="reason" required maxlength="255" placeholder="Why is this being corrected?"
@@ -60,7 +89,9 @@
                     {{ \App\Models\AttendanceRecord::shopTime($correction->created_at)->format('Y-m-d H:i') }}
                     by {{ $correction->corrector?->name }}: {{ $correction->reason }}
                     (was {{ \App\Models\AttendanceRecord::shopTime($correction->original_clock_in_at)->format('H:i') }}
-                    to {{ $correction->original_clock_out_at ? \App\Models\AttendanceRecord::shopTime($correction->original_clock_out_at)->format('H:i') : 'open' }})
+                    to {{ $correction->original_clock_out_at ? \App\Models\AttendanceRecord::shopTime($correction->original_clock_out_at)->format('H:i') : 'open' }},
+                    lunch {{ $correction->original_lunch_out_at ? \App\Models\AttendanceRecord::shopTime($correction->original_lunch_out_at)->format('H:i') : 'none' }}
+                    to {{ $correction->original_lunch_in_at ? \App\Models\AttendanceRecord::shopTime($correction->original_lunch_in_at)->format('H:i') : '-' }})
                 </p>
             @endforeach
         </div>

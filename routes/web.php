@@ -30,6 +30,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance/clock-in', [AttendanceController::class, 'clockIn'])->name('attendance.clock-in');
         Route::post('attendance/clock-out', [AttendanceController::class, 'clockOut'])->name('attendance.clock-out');
+        Route::post('attendance/lunch-out', [AttendanceController::class, 'lunchOut'])->name('attendance.lunch-out');
+        Route::post('attendance/lunch-in', [AttendanceController::class, 'lunchIn'])->name('attendance.lunch-in');
     });
 
     // Devices routes moved to device.php
