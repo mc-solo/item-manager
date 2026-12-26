@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\QuickOrderController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,17 @@ Route::prefix('v1')->group(function () {
         Route::get('/quick-orders', [QuickOrderController::class, 'index']);
         Route::post('/quick-orders', [QuickOrderController::class, 'store']);
         Route::delete('/quick-orders/{quickOrder}', [QuickOrderController::class, 'destroy']);
+
+        // Inventory: custody log for customer items received at the shop.
+        // Reads need view_inventory, writes need manage_inventory, and
+        // delete is admin role only, same as the web.
+        Route::get('/inventory', [InventoryController::class, 'index']);
+        Route::post('/inventory', [InventoryController::class, 'store']);
+        Route::get('/inventory/{inventoryItem}', [InventoryController::class, 'show']);
+        Route::match(['put', 'patch'], '/inventory/{inventoryItem}', [InventoryController::class, 'update']);
+        Route::post('/inventory/{inventoryItem}/return', [InventoryController::class, 'markReturned']);
+        Route::post('/inventory/{inventoryItem}/reopen', [InventoryController::class, 'reopen']);
+        Route::delete('/inventory/{inventoryItem}', [InventoryController::class, 'destroy']);
 
         // Attendance: own clock in/out and lunch out/in (use_attendance), the admin
         // report and events (view_all_attendance), and locations,

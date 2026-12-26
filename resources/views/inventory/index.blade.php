@@ -79,8 +79,10 @@
                     @endif
                 </div>
             @else
-                {{-- Photo cards on phones --}}
-                <div class="space-y-3 md:hidden">
+                {{-- Photo cards on phones and tablets; the table needs
+                     about 970px plus the sidebar, so it only takes over
+                     at xl where it fits without squeezing. --}}
+                <div class="grid gap-3 sm:grid-cols-2 xl:hidden">
                     @foreach ($items as $item)
                         <article class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                             <div class="flex gap-4 p-4">
@@ -115,7 +117,7 @@
                 </div>
 
                 {{-- Table on desktop --}}
-                <div class="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm md:block dark:border-neutral-700 dark:bg-neutral-900">
+                <div class="hidden overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm xl:block dark:border-neutral-700 dark:bg-neutral-900">
                     <table class="w-full text-left text-sm">
                         <thead>
                             <tr class="border-b border-neutral-200 text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
