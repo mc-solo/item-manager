@@ -50,6 +50,16 @@
                     <flux:navlist.item icon="bolt" :href="route('quick-orders.index')"
                         :current="request()->routeIs('quick-orders.*')" wire:navigate>{{ __('Quick orders') }}</flux:navlist.item>
                     @endif
+                    @if (auth()->user()?->hasPermission(\App\Models\User::PERMISSION_VIEW_INVENTORY))
+                    @php $inventoryInShopCount = \App\Models\InventoryItem::inShop()->count(); @endphp
+                    <flux:navlist.item icon="archive-box" :href="route('inventory.index')"
+                        :current="request()->routeIs('inventory.*')" wire:navigate>
+                        {{ __('Inventory') }}
+                        @if ($inventoryInShopCount > 0)
+                            <span class="ms-auto inline-flex min-w-6 items-center justify-center rounded-full bg-neutral-900 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white dark:bg-white dark:text-neutral-900">{{ $inventoryInShopCount }}</span>
+                        @endif
+                    </flux:navlist.item>
+                    @endif
                 </flux:navlist.group>
             </flux:navlist.group>
         </flux:navlist>

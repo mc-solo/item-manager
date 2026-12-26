@@ -21,14 +21,18 @@ scopes. Attendance works the same way: web and API clock in/out,
 lunch out/in and corrections share `AttendanceService` (geofence,
 flags, event log,
 correction audit), so the rules cannot drift. See
-[`docs/ATTENDANCE.md`](docs/ATTENDANCE.md).
+[`docs/ATTENDANCE.md`](docs/ATTENDANCE.md). Inventory is a web-only
+custody log for customer items received at the shop (`inventory_items`,
+INV codes, in shop / returned, photos compressed in the browser to
+max 1600px WebP quality 0.82 and stored on the public disk under
+`inventory/`); API and mobile app support are a follow-up.
 
 ## Request flow
 
 ### Web (session)
 
 ```
-Browser -> routes/web.php, routes/device.php, routes/admin.php
+Browser -> routes/web.php, routes/device.php, routes/admin.php, routes/inventory.php
   -> auth middleware (session) -> Livewire / DeviceController / DashboardController
   -> DevicePolicy (Gate) -> Device scopes (forUser, search, status, ...)
   -> MySQL
@@ -107,6 +111,7 @@ app/
       Device/DeviceController.php      # web device actions
       Dashboard/DashboardController.php # web dashboard
       Admin/UserController.php          # web user management
+      InventoryController.php           # web inventory custody log
       Auth/AuthenticatedSessionController.php  # web login
       Api/V1/
         AuthController.php              # POST /api/v1/login, logout, user
@@ -122,10 +127,10 @@ app/
     Resources/Api/V1/
       DeviceResource.php                # device JSON shape
       Attendance*Resource.php           # record, event, location, schedule JSON shapes
-  Models/  Device.php  User.php  Transaction.php  Payment.php  DeviceProgressLogs.php
+  Models/  Device.php  User.php  Transaction.php  Payment.php  DeviceProgressLogs.php  InventoryItem.php
   Policies/  DevicePolicy.php  UserPolicy.php
 routes/
-  web.php  auth.php  device.php  admin.php   # web, session auth
+  web.php  auth.php  device.php  admin.php  inventory.php   # web, session auth
   api.php                                     # API v1, auth:sanctum (except login)
 docs/
   API.md  API_V1_OPENAPI.yaml  API_V1_POSTMAN.json  ATTENDANCE.md
@@ -133,6 +138,7 @@ tests/Feature/Api/ApiTest.php                 # 16 API tests
 tests/Feature/Api/AttendanceApiTest.php       # attendance API tests
 tests/Feature/Attendance/AttendanceLunchTest.php    # lunch break tests
 tests/Feature/Api/AttendanceLunchApiTest.php        # lunch API tests
+tests/Feature/InventoryTest.php                     # inventory custody log tests
 ```
 
 ## Testing

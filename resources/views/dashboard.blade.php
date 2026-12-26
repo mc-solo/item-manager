@@ -63,6 +63,37 @@
                 </div>
             </div>
 
+            <!-- Inventory custody log indicator -->
+            @isset($inventoryInShopCount)
+            <a href="{{ route('inventory.index') }}" class="block rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                            <flux:icon.archive-box class="size-5" />
+                        </span>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Inventory</p>
+                            <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Customer items in the shop</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-6 sm:gap-10">
+                        <div class="text-right">
+                            <p class="text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ $inventoryInShopCount }}</p>
+                            <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">In shop now</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white">{{ $inventoryReceivedTodayCount }}</p>
+                            <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Received today</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-semibold tabular-nums tracking-tight {{ $inventoryOverdueCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-neutral-900 dark:text-white' }}">{{ $inventoryOverdueCount }}</p>
+                            <p class="mt-0.5 text-xs {{ $inventoryOverdueCount > 0 ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-neutral-500 dark:text-neutral-400' }}">Over 7 days</p>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            @endisset
+
             <!-- Reports: daily payments by method, then the weekly per-person report -->
             <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900">
                 <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
