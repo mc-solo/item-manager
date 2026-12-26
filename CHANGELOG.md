@@ -39,9 +39,17 @@ How to keep this updated:
   admin deletes, all enforced server-side through the permission
   toggles. The dashboard gains an inventory card (in shop now,
   received today, over 7 days) and the sidebar shows an in-shop
-  count badge. Web only for now; API and mobile app support are a
-  follow-up. Deploy needs `php artisan migrate` for the
-  `inventory_items` table and the storage link for photos.
+  count badge. The API gains the same inventory under
+  `/api/v1/inventory` (list with status, search and over-7-days
+  filters, create with multipart photo upload, show, full and
+  partial update, return, reopen, admin-only delete) with the same
+  permission toggles and validation as the web, plus additive
+  inventory counts on the API dashboard; docs, OpenAPI and Postman
+  updated. The web list keeps photo cards through tablet widths and
+  only switches to the table on wide screens, so nothing overflows
+  sideways at 360, 390, 768 or 1440 pixels. Mobile app screens are a follow-up. Deploy needs
+  `php artisan migrate` for the `inventory_items` table and the
+  storage link for photos; the API itself needs no new migration.
 
 - Lunch break clock out/in in attendance. One lunch per day, no
   fixed start time, allowed length set by admin (default

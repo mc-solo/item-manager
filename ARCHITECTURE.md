@@ -21,11 +21,12 @@ scopes. Attendance works the same way: web and API clock in/out,
 lunch out/in and corrections share `AttendanceService` (geofence,
 flags, event log,
 correction audit), so the rules cannot drift. See
-[`docs/ATTENDANCE.md`](docs/ATTENDANCE.md). Inventory is a web-only
-custody log for customer items received at the shop (`inventory_items`,
-INV codes, in shop / returned, photos compressed in the browser to
-max 1600px WebP quality 0.82 and stored on the public disk under
-`inventory/`); API and mobile app support are a follow-up.
+[`docs/ATTENDANCE.md`](docs/ATTENDANCE.md). Inventory is a custody log
+for customer items received at the shop (`inventory_items`, INV codes,
+in shop / returned, photos compressed in the browser to max 1600px
+WebP quality 0.82 and stored on the public disk under `inventory/`),
+on the web and in the API under `/api/v1/inventory` with the same
+permission toggles and validation; mobile app screens are a follow-up.
 
 ## Request flow
 
@@ -126,6 +127,7 @@ app/
       BulkDeviceRequest.php             # web bulk actions only
     Resources/Api/V1/
       DeviceResource.php                # device JSON shape
+      InventoryItemResource.php         # inventory item JSON shape
       Attendance*Resource.php           # record, event, location, schedule JSON shapes
   Models/  Device.php  User.php  Transaction.php  Payment.php  DeviceProgressLogs.php  InventoryItem.php
   Policies/  DevicePolicy.php  UserPolicy.php
@@ -139,6 +141,7 @@ tests/Feature/Api/AttendanceApiTest.php       # attendance API tests
 tests/Feature/Attendance/AttendanceLunchTest.php    # lunch break tests
 tests/Feature/Api/AttendanceLunchApiTest.php        # lunch API tests
 tests/Feature/InventoryTest.php                     # inventory custody log tests
+tests/Feature/Api/InventoryApiTest.php              # inventory API tests
 ```
 
 ## Testing

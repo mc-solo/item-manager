@@ -64,6 +64,13 @@ login and named `flutter-app`.
 | GET | `/api/v1/quick-orders` | Yes | List quick orders, newest first (`view_quick_orders` only) |
 | POST | `/api/v1/quick-orders` | Yes | Register a quick order (`create_quick_orders` only) |
 | DELETE | `/api/v1/quick-orders/{quickOrder}` | Yes | Delete a quick order (`delete_quick_orders` only, admin by default) |
+| GET | `/api/v1/inventory` | Yes | List received customer items, paginated (`view_inventory` only) |
+| POST | `/api/v1/inventory` | Yes | Receive an item, multipart with photo (`manage_inventory` only) |
+| GET | `/api/v1/inventory/{item}` | Yes | One inventory item (`view_inventory` only) |
+| PUT/PATCH | `/api/v1/inventory/{item}` | Yes | Update an item, PUT full and PATCH partial (`manage_inventory` only) |
+| POST | `/api/v1/inventory/{item}/return` | Yes | Mark an item returned to its owner (`manage_inventory` only) |
+| POST | `/api/v1/inventory/{item}/reopen` | Yes | Undo a return marked by mistake (`manage_inventory` only) |
+| DELETE | `/api/v1/inventory/{item}` | Yes | Delete an item and its photo (admin role only) |
 | GET | `/api/v1/attendance` | Yes | Today status, schedule, active locations and own history (`use_attendance` only) |
 | POST | `/api/v1/attendance/clock-in` | Yes | Clock in inside an active location (`use_attendance` only) |
 | POST | `/api/v1/attendance/clock-out` | Yes | Clock out, location evidence optional (`use_attendance` only) |
@@ -270,6 +277,101 @@ Authorization: <redacted>
 
 Response `200 {"message": "Quick order deleted."}`. Admin only by default, see the permission toggles.
 
+### Inventory
+
+Custody log for customer items received at the shop, separate from
+repair orders. Same rules as the web: reception and admin manage items
+by default, technicians view only, only the admin role deletes, all
+enforced server-side through the `view_inventory` and
+`manage_inventory` permission toggles.
+
+```
+GET /api/v1/inventory
+Authorization: Bearer <token>
+```
+
+In shop by default, oldest first, paginated like the devices list
+(`data`, `links`, `meta`). Returned items sort by returned time,
+newest first. Query parameters:
+
+| Parameter | Description |
+| --- | --- |
+| `status` | `in_shop` (default), `returned`, or `all` |
+| `search` | Text search across INV code, item name, owner name and owner phone |
+| `over_7_days` | `true` keeps only in-shop items received more than 7 days ago |
+| `per_page` | Default 20, min 1, max 100 |
+
+Each item:
+
+```json
+{
+  "id": 1,
+  "code": "INV-0001",
+  "item_name": "Samsung Galaxy A14, black",
+  "owner_name": "Customer One",
+  "owner_phone": "0911000000",
+  "photo_url": "https://item-manager.thephoneboss.net/storage/inventory/abc.webp",
+  "received_at": "2026-12-26T09:30:00.000000Z",
+  "notes": "Cracked screen corner noted at intake.",
+  "storage_location": "Shelf 2",
+  "accessories": ["charger", "sim"],
+  "accessory_labels": ["Charger", "SIM"],
+  "status": "in_shop",
+  "returned_at": null,
+  "received_by": {"id": 4, "name": "Reception User"},
+  "returned_by": null,
+  "device_id": 12,
+  "device_order_number": "TPB-00042",
+  "days_in_shop": 3,
+  "is_overdue": false,
+  "created_at": "2026-12-26T09:30:00.000000Z",
+  "updated_at": "2026-12-26T09:30:00.000000Z"
+}
+```
+
+```
+POST /api/v1/inventory
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+item_name=Samsung Galaxy A14, black
+owner_name=Customer One
+owner_phone=0911000000
+photo=@photo.webp
+storage_location=Shelf 2
+accessories[]=charger
+accessories[]=sim
+device_order_number=TPB-00042
+```
+
+Response `201` with the created item under `data`, including its
+`INV-0001` style code. `item_name` and `owner_name` are required.
+`received_at` is optional and defaults to now. `accessories` values
+are `charger`, `case`, `sim`, `memory_card`. `device_order_number`
+optionally links the item to a repair order and must exist, otherwise
+`422`. The client compresses the photo before upload (max 1600px,
+WebP quality 0.82, metadata stripped, same as the web); the server
+validates `jpg`, `jpeg`, `png` or `webp` up to 5 MB and stores it on
+the public disk under `inventory/`. `received_by` comes from the
+token user, never from the request body.
+
+```
+GET /api/v1/inventory/1
+PUT /api/v1/inventory/1        full update, same required fields as create
+PATCH /api/v1/inventory/1      partial update, left-out fields keep their values
+POST /api/v1/inventory/1/return
+POST /api/v1/inventory/1/reopen
+DELETE /api/v1/inventory/1
+```
+
+Replacing the photo on update deletes the old file. On a partial
+update, sending a nullable field as null clears it, and sending
+`device_order_number` empty unlinks the repair order. For a multipart
+update from clients that cannot send PUT/PATCH bodies, post with
+`_method=PUT` as a form field. Return records who handed the item
+back and when; reopen clears both. Both are safe to repeat. Delete
+is admin role only and removes the photo file with the item.
+
 ### Dashboard
 
 ```
@@ -313,7 +415,8 @@ Response `200`:
   "adminCount": 1,
   "hardwareTechnicianCount": 2,
   "softwareTechnicianCount": 1,
-  "receptionCount": 1
+  "receptionCount": 1,
+  "inventory": {"in_shop_now": 5, "received_today": 2, "over_7_days": 1}
 }
 ```
 
@@ -322,6 +425,9 @@ nothing is hardcoded. Quick orders count towards the shop totals too, and a
 quick order counts as completed work on the day it was done. A technician
 only sees their own assigned orders and their own quick orders in these
 numbers. The user counts (`totalUsers`, `adminCount`, ...) are admin only.
+The `inventory` counts (in shop now, received today, over 7 days) are
+additive and only present when the user holds `view_inventory`, same
+gate as the web dashboard card.
 
 ### Technicians
 
@@ -763,7 +869,8 @@ that user's toggles to the new role defaults. The permissions are
 `export_orders`, `bulk_update_orders`, `bulk_delete_orders`,
 `manage_users`, `manage_permissions`, plus the attendance toggles
 `use_attendance`, `view_all_attendance` and `manage_attendance`
-(see Attendance above).
+(see Attendance above), plus the inventory toggles `view_inventory`
+and `manage_inventory` (see Inventory above).
 
 | Action | Admin | Hardware technician | Software technician | Reception |
 | --- | --- | --- | --- | --- |
@@ -778,6 +885,9 @@ that user's toggles to the new role defaults. The permissions are
 | Dashboard | All orders | Own assigned orders | Own assigned orders | All orders |
 | Dashboard user counts | Yes | No | No | No |
 | Manage users | Yes | No (403) | No (403) | No (403) |
+| List / view inventory | Yes | Yes | Yes | Yes |
+| Receive / update / return inventory | Yes | No (403) | No (403) | Yes |
+| Delete inventory | Yes | No (403) | No (403) | No (403) |
 
 Notes:
 
@@ -888,6 +998,14 @@ curl -X POST https://item-manager.thephoneboss.net/api/v1/devices/12/complete \
 curl https://item-manager.thephoneboss.net/api/v1/dashboard \
   -H "Authorization: Bearer $TOKEN"
 
+# Inventory: items in shop now, then receive one with a photo
+curl "https://item-manager.thephoneboss.net/api/v1/inventory?status=in_shop" \
+  -H "Authorization: Bearer $TOKEN"
+curl -X POST https://item-manager.thephoneboss.net/api/v1/inventory \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "item_name=Samsung Galaxy A14, black" -F "owner_name=Customer One" \
+  -F "photo=@photo.webp" -F "accessories[]=charger"
+
 # Clock in (sample coordinates; use the device GPS position)
 curl -X POST https://item-manager.thephoneboss.net/api/v1/attendance/clock-in \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -904,4 +1022,5 @@ php artisan test --filter=ApiTest
 access, per-role visibility, create, assign, status change, complete,
 delete, validation and the dashboard. Attendance API tests are separate
 and targeted: `php artisan test --filter=AttendanceApiTest` (10 tests).
+Inventory API tests: `php artisan test --filter=InventoryApiTest`.
 Tests use SQLite in-memory (`phpunit.xml`) and `Sanctum::actingAs`.

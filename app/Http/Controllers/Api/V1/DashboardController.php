@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\DeviceResource;
 use App\Models\Device;
+use App\Models\InventoryItem;
 use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
@@ -120,6 +121,17 @@ class DashboardController extends Controller
                 ->values()
                 ->all(),
         ];
+
+        // Inventory custody log counts, additive only. Same gate as the
+        // web dashboard card: view_inventory holders see them.
+        if ($user?->hasPermission(User::PERMISSION_VIEW_INVENTORY)) {
+            $data['inventory'] = [
+                'in_shop_now' => InventoryItem::inShop()->count(),
+                'received_today' => InventoryItem::whereDate('received_at', today())->count(),
+                'over_7_days' => InventoryItem::inShop()
+                    ->where('received_at', '<', now()->subDays(7))->count(),
+            ];
+        }
 
         // Manage-users only: who can use the shop.
         if ($user?->hasPermission(User::PERMISSION_MANAGE_USERS)) {
