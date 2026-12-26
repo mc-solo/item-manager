@@ -6,8 +6,12 @@
 /storage/pail
 /vendor
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

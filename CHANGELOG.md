@@ -68,6 +68,17 @@ How to keep this updated:
 - The changelog Updates page and sidebar version link are now visible
   to admin users only. Non-admin users get 403 on `/updates`.
 
+### Security
+
+- Removed the outdated application key from `.env.example` and replaced
+  staging-oriented example values with local placeholders. The checked example
+  file had an empty database password. Added a redacted secret scanner for
+  tracked files, a GitHub Actions secret-scan workflow, stricter ignore rules
+  for environment and key files, and a credential rotation runbook in
+  `docs/SECURITY.md`. Demo seed users and devices now run only in local and
+  testing environments. The production application key was already rotated
+  after the repository became public; the removed value must not be reused.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

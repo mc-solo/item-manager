@@ -135,7 +135,9 @@ routes/
   web.php  auth.php  device.php  admin.php  inventory.php   # web, session auth
   api.php                                     # API v1, auth:sanctum (except login)
 docs/
-  API.md  API_V1_OPENAPI.yaml  API_V1_POSTMAN.json  ATTENDANCE.md
+  API.md  API_V1_OPENAPI.yaml  API_V1_POSTMAN.json  ATTENDANCE.md  SECURITY.md
+scripts/
+  check-secrets.php         # redacted secret scan for tracked files
 tests/Feature/Api/ApiTest.php                 # 16 API tests
 tests/Feature/Api/AttendanceApiTest.php       # attendance API tests
 tests/Feature/Attendance/AttendanceLunchTest.php    # lunch break tests
@@ -161,6 +163,19 @@ the admin report and events, locations, schedule and corrections. Note: the full
 failures on `main` that are not from the API (admin user management,
 dashboard print text, the `/` example test returning 302); they are
 unrelated to the API work.
+
+## Secrets and environment
+
+- `.env.example` is local placeholders only. Real environment values live in
+  the server `.env` or approved secret storage and are never committed.
+- `php scripts/check-secrets.php` scans tracked files and reports redacted
+  findings only. The `secret-scan` GitHub Actions workflow runs the same
+  check on pushes and pull requests to `main` and `develop`.
+- Demo seed users and demo devices run only in local and testing
+  environments.
+- Removing an exposed secret from the current tree does not remove it from
+  Git history. If it was ever live, rotate it using
+  [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Deploy
 
