@@ -25,6 +25,24 @@ How to keep this updated:
 
 ### Added
 
+- Inventory management for customer items received at the shop,
+  separate from repair orders. Each item gets an INV code and is
+  tracked with a photo, owner, phone, time received, notes,
+  storage location and an accessories checklist (charger, case,
+  SIM, memory card), plus an optional link to a repair order.
+  Items are in shop or returned, with who received and who handed
+  back recorded; the list defaults to in shop, oldest first, with
+  search and an over-7-days filter. Photos compress in the browser
+  before upload (max 1600px, WebP quality 0.82, metadata stripped,
+  JPEG fallback) and the form shows original vs compressed size.
+  Reception and admin manage items, technicians view only, only
+  admin deletes, all enforced server-side through the permission
+  toggles. The dashboard gains an inventory card (in shop now,
+  received today, over 7 days) and the sidebar shows an in-shop
+  count badge. Web only for now; API and mobile app support are a
+  follow-up. Deploy needs `php artisan migrate` for the
+  `inventory_items` table and the storage link for photos.
+
 - Lunch break clock out/in in attendance. One lunch per day, no
   fixed start time, allowed length set by admin (default
   60 minutes) and snapshotted per record. Starting lunch is

@@ -41,5 +41,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('use-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_USE_ATTENDANCE));
         Gate::define('view-all-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_VIEW_ALL_ATTENDANCE));
         Gate::define('manage-attendance', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_ATTENDANCE));
+
+        // Inventory custody log: viewing and managing are separate
+        // toggles; deleting an item stays admin only in the controller.
+        Gate::define('view-inventory', fn (User $user) => $user->hasPermission(User::PERMISSION_VIEW_INVENTORY));
+        Gate::define('manage-inventory', fn (User $user) => $user->hasPermission(User::PERMISSION_MANAGE_INVENTORY));
     }
 }

@@ -68,6 +68,10 @@ class User extends Authenticatable
 
     public const PERMISSION_MANAGE_ATTENDANCE = 'manage_attendance';
 
+    public const PERMISSION_VIEW_INVENTORY = 'view_inventory';
+
+    public const PERMISSION_MANAGE_INVENTORY = 'manage_inventory';
+
     public const PERMISSIONS = [
         self::PERMISSION_VIEW_ORDERS,
         self::PERMISSION_VIEW_ALL_ORDERS,
@@ -87,6 +91,8 @@ class User extends Authenticatable
         self::PERMISSION_USE_ATTENDANCE,
         self::PERMISSION_VIEW_ALL_ATTENDANCE,
         self::PERMISSION_MANAGE_ATTENDANCE,
+        self::PERMISSION_VIEW_INVENTORY,
+        self::PERMISSION_MANAGE_INVENTORY,
     ];
 
     public const PERMISSION_LABELS = [
@@ -108,6 +114,8 @@ class User extends Authenticatable
         self::PERMISSION_USE_ATTENDANCE => 'Use attendance',
         self::PERMISSION_VIEW_ALL_ATTENDANCE => 'View all attendance',
         self::PERMISSION_MANAGE_ATTENDANCE => 'Manage attendance',
+        self::PERMISSION_VIEW_INVENTORY => 'View inventory',
+        self::PERMISSION_MANAGE_INVENTORY => 'Manage inventory',
     ];
 
     public const PERMISSION_DESCRIPTIONS = [
@@ -129,6 +137,8 @@ class User extends Authenticatable
         self::PERMISSION_USE_ATTENDANCE => 'Can clock in and out and view their own attendance.',
         self::PERMISSION_VIEW_ALL_ATTENDANCE => 'Can view and export attendance for every employee.',
         self::PERMISSION_MANAGE_ATTENDANCE => 'Can manage attendance locations and correct attendance records.',
+        self::PERMISSION_VIEW_INVENTORY => 'Can open the Inventory tab and see received customer items.',
+        self::PERMISSION_MANAGE_INVENTORY => 'Can add and edit inventory items and mark them returned. Deleting stays admin only.',
     ];
 
     /** Groups shown in Manage Users, in order. */
@@ -158,6 +168,10 @@ class User extends Authenticatable
             self::PERMISSION_USE_ATTENDANCE,
             self::PERMISSION_VIEW_ALL_ATTENDANCE,
             self::PERMISSION_MANAGE_ATTENDANCE,
+        ],
+        'Inventory' => [
+            self::PERMISSION_VIEW_INVENTORY,
+            self::PERMISSION_MANAGE_INVENTORY,
         ],
     ];
 
@@ -191,6 +205,8 @@ class User extends Authenticatable
             self::PERMISSION_USE_ATTENDANCE => true,
             self::PERMISSION_VIEW_ALL_ATTENDANCE => false,
             self::PERMISSION_MANAGE_ATTENDANCE => false,
+            self::PERMISSION_VIEW_INVENTORY => true,
+            self::PERMISSION_MANAGE_INVENTORY => false,
         ];
 
         $reception = [
@@ -212,6 +228,8 @@ class User extends Authenticatable
             self::PERMISSION_USE_ATTENDANCE => true,
             self::PERMISSION_VIEW_ALL_ATTENDANCE => false,
             self::PERMISSION_MANAGE_ATTENDANCE => false,
+            self::PERMISSION_VIEW_INVENTORY => true,
+            self::PERMISSION_MANAGE_INVENTORY => true,
         ];
 
         return match ($role) {
@@ -323,6 +341,16 @@ class User extends Authenticatable
     public function canManageAttendance(): bool
     {
         return $this->hasPermission(self::PERMISSION_MANAGE_ATTENDANCE);
+    }
+
+    public function canViewInventory(): bool
+    {
+        return $this->hasPermission(self::PERMISSION_VIEW_INVENTORY);
+    }
+
+    public function canManageInventory(): bool
+    {
+        return $this->hasPermission(self::PERMISSION_MANAGE_INVENTORY);
     }
 
     /** The user shape the API returns, for login, /user and /users. */

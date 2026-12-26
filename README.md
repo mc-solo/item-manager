@@ -19,6 +19,7 @@ This is your personal item management system, built to help you keep track of al
 **Bulk Actions** - Tick devices in the list, then mark them pending, in progress, completed, cancelled or delivered in one go. Bulk delete is admin only.
 **Export** - Export the currently filtered list as CSV from the Devices page.
 **Dashboard** - Real numbers only: orders by status, income from completed repairs, today and this week, payments recorded, completed income for the last 7 days, amount by device type, oldest open orders, and recent orders. Admins also see user counts with a link to manage users.
+**Inventory** - A custody log for customer items received at the shop, separate from repair orders: photo (compressed in the browser before upload), owner, time received, notes, storage location and accessories, in shop or returned, with a dashboard card and sidebar count. Reception and admin manage it, technicians view only, only admin deletes.
 **Print Order** - From an order page or the device list, print a clean receipt for the customer with order number, client, device, issue and amount to pay, plus signature lines.
 
 ## API (v1)

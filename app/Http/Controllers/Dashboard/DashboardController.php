@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\InventoryItem;
 use App\Models\QuickOrder;
 use App\Models\Transaction;
 use App\Models\User;
@@ -223,6 +224,15 @@ class DashboardController extends Controller
             $data['hardwareTechnicianCount'] = User::where('role', User::ROLE_HARDWARE_TECHNICIAN)->count();
             $data['softwareTechnicianCount'] = User::where('role', User::ROLE_SOFTWARE_TECHNICIAN)->count();
             $data['receptionCount'] = User::where('role', User::ROLE_RECEPTION)->count();
+        }
+
+        // Inventory custody log: what is physically in the shop now,
+        // what arrived today, and what has waited over 7 days.
+        if ($user?->hasPermission(User::PERMISSION_VIEW_INVENTORY)) {
+            $data['inventoryInShopCount'] = InventoryItem::inShop()->count();
+            $data['inventoryReceivedTodayCount'] = InventoryItem::whereDate('received_at', today())->count();
+            $data['inventoryOverdueCount'] = InventoryItem::inShop()
+                ->where('received_at', '<', now()->subDays(7))->count();
         }
 
         return view('dashboard', $data);
