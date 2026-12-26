@@ -13,13 +13,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(2)->create();
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
+        // Demo data is for local development and tests only. Never seed a
+        // known demo admin or demo devices into staging or production.
 
         User::factory()->create([
             'name' => 'The Phone Boss',
             'username' => 'boss',
             'email' => 'boss@shop.com',
-            'password' => 'password',
+            'password' => env('SEED_ADMIN_PASSWORD') ?: 'password',
             'role' => User::ROLE_ADMIN,
         ]);
         $this->call([
